@@ -65,6 +65,7 @@ builder.Services.AddScoped<IVideoNoteService, VideoNoteService>();
 builder.Services.AddScoped<IChoreoService, ChoreoService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IPracticeService, PracticeService>();
+builder.Services.AddScoped<IDiaryService, DiaryService>();
 builder.Services.AddScoped<IInstructorService, InstructorService>();
 builder.Services.AddScoped<IRoadmapService, RoadmapService>();
 builder.Services.AddScoped<IGlossaryService, GlossaryService>();

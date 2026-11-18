@@ -46,6 +46,7 @@
         <a routerLink="/library" routerLinkActive="is-active" ariaCurrentWhenActive="page" class="header__nav-mobile" (click)="closeMenu()">Added Videos</a>
         <a routerLink="/choreos" routerLinkActive="is-active" ariaCurrentWhenActive="page" (click)="closeMenu()">My Choreos</a>
         <a routerLink="/practice" routerLinkActive="is-active" ariaCurrentWhenActive="page" (click)="closeMenu()">Practice</a>
+        <a routerLink="/diary" routerLinkActive="is-active" ariaCurrentWhenActive="page" class="header__nav-mobile" (click)="closeMenu()">Diary</a>
         <a routerLink="/profile" routerLinkActive="is-active" ariaCurrentWhenActive="page" class="header__nav-mobile" (click)="closeMenu()">Profile</a>
         @if (role.isAdmin()) {
           <a routerLink="/admin/add-video" routerLinkActive="is-active" ariaCurrentWhenActive="page" class="header__admin-link"
@@ -93,6 +94,9 @@
             </a>
             <a routerLink="/library" role="menuitem" (click)="closeUserMenu()">
               <i class="fa-solid fa-clapperboard" aria-hidden="true"></i>Added Videos
+            </a>
+            <a routerLink="/diary" role="menuitem" data-testid="user-menu-diary" (click)="closeUserMenu()">
+              <i class="fa-solid fa-book-open" aria-hidden="true"></i>Dance Diary
             </a>
             <button type="button" role="menuitem" class="user-menu__signout" data-testid="sign-out" (click)="signOut()">
               <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>Sign out

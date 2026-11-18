@@ -123,6 +123,87 @@ namespace DancePlatform.API.Migrations
                     b.ToTable("DanceStyles");
                 });
 
+            modelBuilder.Entity("DancePlatform.API.Models.DiaryEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("DateAdded")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("DateUpdated")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("DiaryEventId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .HasColumnType("text");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DiaryEventId", "Date")
+                        .IsUnique()
+                        .HasFilter("\"DiaryEventId\" IS NOT NULL");
+
+                    b.HasIndex("UserId", "Date");
+
+                    b.ToTable("DiaryEntries");
+                });
+
+            modelBuilder.Entity("DancePlatform.API.Models.DiaryEvent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("DateAdded")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Location")
+                        .HasColumnType("text");
+
+                    b.Property<int>("RepeatEveryWeeks")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly?>("StartTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("DiaryEvents");
+                });
+
             modelBuilder.Entity("DancePlatform.API.Models.GlossaryTerm", b =>
                 {
                     b.Property<int>("Id")
@@ -1101,6 +1182,35 @@ namespace DancePlatform.API.Migrations
                     b.Navigation("Style");
                 });
 
+            modelBuilder.Entity("DancePlatform.API.Models.DiaryEntry", b =>
+                {
+                    b.HasOne("DancePlatform.API.Models.DiaryEvent", "DiaryEvent")
+                        .WithMany("Entries")
+                        .HasForeignKey("DiaryEventId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("DancePlatform.API.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("DiaryEvent");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("DancePlatform.API.Models.DiaryEvent", b =>
+                {
+                    b.HasOne("DancePlatform.API.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("DancePlatform.API.Models.GlossaryTerm", b =>
                 {
                     b.HasOne("DancePlatform.API.Models.Dance", "Dance")
@@ -1509,6 +1619,11 @@ namespace DancePlatform.API.Migrations
                     b.Navigation("PracticeItems");
 
                     b.Navigation("Videos");
+                });
+
+            modelBuilder.Entity("DancePlatform.API.Models.DiaryEvent", b =>
+                {
+                    b.Navigation("Entries");
                 });
 
             modelBuilder.Entity("DancePlatform.API.Models.GlossaryTerm", b =>

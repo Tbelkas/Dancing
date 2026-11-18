@@ -1,0 +1,282 @@
+<div class="container">
+  <div class="page-header">
+    <div class="page-header__top">
+      <div>
+        <h1 class="page-title">Dance Diary</h1>
+        <p class="page-subtitle">Write down what happened in class, and read it back before the next one</p>
+      </div>
+      <div class="page-header__actions">
+        <a routerLink="/practice" class="btn btn--ghost btn--sm"><i class="fa-solid fa-stopwatch"></i> Practice log</a>
+        @if (!eventForm()) {
+          <button type="button" class="btn btn--primary btn--sm" data-testid="diary-add-class" (click)="openNewEvent()">
+            <i class="fa-solid fa-plus"></i> Add class
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+
+  @if (eventForm(); as f) {
+    <form class="card event-form" (ngSubmit)="saveEvent()" aria-labelledby="event-form-title">
+      <h2 id="event-form-title" class="event-form__title">{{ f.id ? 'Edit class' : 'Add a class' }}</h2>
+      <p class="event-form__hint">A lesson or practice that repeats. It shows up on the calendar, and each time it happens you can write what you worked on.</p>
+      <div class="event-form__grid">
+        <div class="form-group event-form__wide">
+          <label for="ev-title">Name</label>
+          <input id="ev-title" name="title" type="text" maxlength="200" placeholder="House foundations with Marta"
+                 [ngModel]="f.title" (ngModelChange)="updateEventForm({ title: $event })" required />
+        </div>
+        <div class="form-group event-form__wide">
+          <label for="ev-location">Where <span class="optional">(optional)</span></label>
+          <input id="ev-location" name="location" type="text" maxlength="200" placeholder="Studio, room, city"
+                 [ngModel]="f.location" (ngModelChange)="updateEventForm({ location: $event })" />
+        </div>
+        <div class="form-group">
+          <label for="ev-start">{{ f.repeatEveryWeeks > 0 ? 'First date' : 'Date' }}</label>
+          <input id="ev-start" name="startDate" type="date"
+                 [ngModel]="f.startDate" (ngModelChange)="updateEventForm({ startDate: $event })" required />
+        </div>
+        <div class="form-group">
+          <label for="ev-time">Time <span class="optional">(optional)</span></label>
+          <input id="ev-time" name="startTime" type="time"
+                 [ngModel]="f.startTime" (ngModelChange)="updateEventForm({ startTime: $event })" />
+        </div>
+        <div class="form-group">
+          <label for="ev-repeat">Repeats</label>
+          <select id="ev-repeat" name="repeat"
+                  [ngModel]="f.repeatEveryWeeks" (ngModelChange)="updateEventForm({ repeatEveryWeeks: +$event })">
+            @for (opt of repeatOptions; track opt.value) {
+              <option [ngValue]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+        @if (f.repeatEveryWeeks > 0) {
+          <div class="form-group">
+            <label for="ev-end">Last date <span class="optional">(optional)</span></label>
+            <input id="ev-end" name="endDate" type="date" [min]="f.startDate"
+                   [ngModel]="f.endDate" (ngModelChange)="updateEventForm({ endDate: $event })" />
+          </div>
+        }
+      </div>
+      <div class="event-form__actions">
+        <button type="button" class="btn btn--ghost btn--sm" (click)="closeEventForm()">Cancel</button>
+        <button type="submit" class="btn btn--primary btn--sm" [disabled]="saving()">
+          {{ f.id ? 'Save class' : 'Add to calendar' }}
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (!loading() && unwritten().length > 0) {
+    <section class="unwritten" aria-labelledby="unwritten-title">
+      <h2 id="unwritten-title" class="unwritten__title">Not written up yet</h2>
+      <div class="unwritten__list">
+        @for (u of unwritten(); track u.event.id + u.date) {
+          <button type="button" class="unwritten__chip" (click)="writeUnwritten(u)">
+            <span class="unwritten__date">{{ formatDate(u.date) }}</span>
+            <span class="unwritten__name">{{ u.event.title }}</span>
+            <i class="fa-solid fa-pen" aria-hidden="true"></i>
+          </button>
+        }
+      </div>
+    </section>
+  }
+
+  <div class="diary-layout">
+    <!-- ---------- Calendar ---------- -->
+    <section class="card calendar" aria-label="Calendar">
+      <div class="calendar__head">
+        <button type="button" class="icon-btn" (click)="prevMonth()" aria-label="Previous month">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+        <h2 class="calendar__month" aria-live="polite">{{ monthLabel() }}</h2>
+        <button type="button" class="icon-btn" (click)="nextMonth()" aria-label="Next month">
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+        <button type="button" class="btn btn--ghost btn--xs calendar__today" (click)="goToday()">Today</button>
+      </div>
+
+      <div class="calendar__grid" role="grid" data-testid="diary-calendar">
+        @for (w of weekdays; track w) {
+          <div class="calendar__weekday" role="columnheader">{{ w }}</div>
+        }
+        @if (showSkeleton()) {
+          @for (c of cells(); track c.date) { <div class="calendar__cell calendar__cell--skeleton" aria-hidden="true"></div> }
+        } @else {
+          @for (c of cells(); track c.date) {
+            <button type="button" role="gridcell" class="calendar__cell"
+                    [class.is-out]="!c.inMonth" [class.is-today]="c.isToday"
+                    [class.is-selected]="c.date === selected()" [class.has-entry]="c.entryCount > 0"
+                    [attr.aria-selected]="c.date === selected()" [attr.aria-label]="cellLabel(c)"
+                    (click)="selectDay(c.date)">
+              <span class="calendar__day">{{ c.day }}</span>
+              <span class="calendar__events">
+                @for (e of c.events; track e.id) {
+                  <span class="calendar__event" [class.is-written]="e.written" [class.is-due]="!e.written && !c.isFuture">{{ e.title }}</span>
+                }
+              </span>
+              <span class="calendar__marks" aria-hidden="true">
+                @if (c.entryCount > 0) { <span class="mark mark--entry"></span> }
+                @if (c.practiced) { <span class="mark mark--practice"></span> }
+              </span>
+            </button>
+          }
+        }
+      </div>
+
+      <ul class="calendar__legend" aria-label="Legend">
+        <li><span class="mark mark--entry"></span>Written</li>
+        <li><span class="mark mark--practice"></span>Practiced</li>
+        <li><span class="legend-class"></span>Class</li>
+      </ul>
+    </section>
+
+    <!-- ---------- Selected day ---------- -->
+    <section class="card day" aria-labelledby="day-title" data-testid="diary-day">
+      <div class="day__head">
+        <h2 id="day-title" class="day__title">{{ selectedLabel() }}</h2>
+        @if (selectedPracticeMinutes() > 0) {
+          <a routerLink="/practice" class="day__practice">
+            <i class="fa-solid fa-stopwatch" aria-hidden="true"></i>{{ selectedPracticeMinutes() }} min practiced
+          </a>
+        }
+      </div>
+
+      @for (o of occurrences(); track o.event.id) {
+        <article class="slot slot--class" [class.is-written]="!!o.entry">
+          <header class="slot__head">
+            <span class="slot__kind">Class</span>
+            <h3 class="slot__title">{{ o.event.title }}</h3>
+            @if (time(o.event); as t) { <span class="slot__meta">{{ t }}</span> }
+            @if (o.event.location) { <span class="slot__meta">{{ o.event.location }}</span> }
+          </header>
+
+          @if (isEditing('occ:' + o.event.id, o.entry)) {
+            <ng-container *ngTemplateOutlet="editor; context: { placeholder: 'What did you work on? What clicked, and what to drill before next time?' }"></ng-container>
+          } @else {
+            @if (o.entry; as e) {
+              @if (e.title) { <h4 class="entry__title">{{ e.title }}</h4> }
+              <p class="entry__body">{{ e.body }}</p>
+              <div class="entry__actions">
+                <button type="button" class="btn btn--ghost btn--xs" (click)="editEntry(e)"><i class="fa-solid fa-pen"></i> Edit</button>
+                <button type="button" class="icon-btn icon-btn--danger" (click)="deleteEntry(e)" aria-label="Delete entry"><i class="fa-solid fa-trash"></i></button>
+              </div>
+            } @else {
+              <button type="button" class="slot__write" data-testid="diary-write-class" (click)="writeOccurrence(o)">
+                <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                {{ selected() > today ? 'Plan what to work on' : 'Write what happened' }}
+              </button>
+            }
+          }
+        </article>
+      }
+
+      @for (e of freeEntries(); track e.id) {
+        <article class="slot">
+          @if (isEditing('entry:' + e.id, e)) {
+            <ng-container *ngTemplateOutlet="editor; context: { placeholder: 'What happened?' }"></ng-container>
+          } @else {
+            @if (entryHeading(e); as h) { <h3 class="slot__title">{{ h }}</h3> }
+            <p class="entry__body">{{ e.body }}</p>
+            <div class="entry__actions">
+              <button type="button" class="btn btn--ghost btn--xs" (click)="editEntry(e)"><i class="fa-solid fa-pen"></i> Edit</button>
+              <button type="button" class="icon-btn icon-btn--danger" (click)="deleteEntry(e)" aria-label="Delete entry"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          }
+        </article>
+      }
+
+      @if (isEditing('new')) {
+        <article class="slot">
+          <ng-container *ngTemplateOutlet="editor; context: { placeholder: 'A workshop, a cypher, a breakthrough at home, a video that changed how you see a move...' }"></ng-container>
+        </article>
+      } @else {
+        @if (occurrences().length === 0 && freeEntries().length === 0) {
+          <p class="day__empty">Nothing on this day yet.</p>
+        }
+        <button type="button" class="btn btn--ghost btn--sm day__add" data-testid="diary-new-entry" (click)="newEntry()">
+          <i class="fa-solid fa-plus"></i> Write an entry
+        </button>
+      }
+    </section>
+  </div>
+
+  <!-- ---------- Classes ---------- -->
+  @if (events().length > 0) {
+    <section class="classes" aria-labelledby="classes-title">
+      <h2 id="classes-title" class="section-heading">Your classes</h2>
+      <div class="classes__list">
+        @for (ev of events(); track ev.id) {
+          <article class="card class-card" [class.is-ended]="isEnded(ev)">
+            <div class="class-card__main">
+              <div>
+                <h3 class="class-card__title">{{ ev.title }}</h3>
+                <p class="class-card__schedule">
+                  {{ schedule(ev) }}
+                  @if (isEnded(ev)) { <span class="class-card__ended">Ended {{ formatDate(ev.endDate!) }}</span> }
+                </p>
+              </div>
+              <div class="class-card__actions">
+                <button type="button" class="btn btn--ghost btn--xs" (click)="toggleHistory(ev)"
+                        [attr.aria-expanded]="historyEventId() === ev.id" [disabled]="ev.entryCount === 0">
+                  <i class="fa-solid fa-book-open"></i> {{ ev.entryCount }} {{ ev.entryCount === 1 ? 'entry' : 'entries' }}
+                </button>
+                <button type="button" class="icon-btn" (click)="editEvent(ev)" aria-label="Edit class" title="Edit">
+                  <i class="fa-solid fa-pen"></i>
+                </button>
+                @if (ev.repeatEveryWeeks > 0 && !isEnded(ev)) {
+                  <button type="button" class="icon-btn" (click)="endEvent(ev)" aria-label="Stop this class" title="Stop repeating">
+                    <i class="fa-solid fa-stop"></i>
+                  </button>
+                }
+                <button type="button" class="icon-btn icon-btn--danger" (click)="deleteEvent(ev)" aria-label="Delete class" title="Delete">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </div>
+            </div>
+
+            @if (historyEventId() === ev.id) {
+              <ol class="history">
+                @for (h of history(); track h.id) {
+                  <li class="history__item">
+                    <button type="button" class="history__date" (click)="selectDay(h.date)">{{ formatLongDate(h.date) }}</button>
+                    @if (h.title) { <h4 class="entry__title">{{ h.title }}</h4> }
+                    <p class="entry__body">{{ h.body }}</p>
+                  </li>
+                }
+              </ol>
+            }
+          </article>
+        }
+      </div>
+    </section>
+  } @else if (!loading()) {
+    <section class="classes-empty">
+      <p>Taking a weekly class? <button type="button" class="link" (click)="openNewEvent()">Add it</button> and it shows up on every date it happens, ready for notes.</p>
+    </section>
+  }
+</div>
+
+<ng-template #editor let-placeholder="placeholder">
+  @if (draft(); as d) {
+    <form class="editor" (ngSubmit)="saveDraft()">
+      <input class="editor__title" name="title" type="text" maxlength="200"
+             [placeholder]="d.eventId ? 'Headline (optional)' : 'Title (optional)'"
+             [ngModel]="d.title" (ngModelChange)="updateDraft({ title: $event })" />
+      <textarea class="editor__body" name="body" rows="7" maxlength="20000" [placeholder]="placeholder"
+                data-testid="diary-editor-body"
+                [ngModel]="d.body" (ngModelChange)="updateDraft({ body: $event })"
+                (keydown.control.enter)="saveDraft()" (keydown.meta.enter)="saveDraft()"></textarea>
+      @if (!d.eventId) {
+        <label class="editor__date">
+          <span>Day</span>
+          <input type="date" name="date" [ngModel]="d.date" (ngModelChange)="updateDraft({ date: $event })" required />
+        </label>
+      }
+      <div class="editor__actions">
+        <button type="button" class="btn btn--ghost btn--sm" (click)="cancelDraft()">Cancel</button>
+        <button type="submit" class="btn btn--primary btn--sm" [disabled]="saving()" data-testid="diary-save-entry">Save</button>
+      </div>
+    </form>
+  }
+</ng-template>

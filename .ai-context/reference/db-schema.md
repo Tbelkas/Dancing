@@ -227,6 +227,18 @@ purpose: most terms have no dance, and one dance can back several terms.
 - DanceInstructor → Instructor side is **Restrict** (can't delete an instructor still linked
   to a dance via cascade; remove links first).
 
+### DiaryEvent  (a class or practice on the user's diary calendar; migration `AddDanceDiary`)
+`Id`, `UserId` (cascade), `Title`, `Location?`, `StartDate` (**DateOnly**, first occurrence; its
+weekday is every repeat's weekday), `EndDate?` (DateOnly, last day an occurrence may land on),
+`StartTime?` (TimeOnly, display only), `RepeatEveryWeeks` (0 = once, 1 = weekly, 2 = fortnightly...),
+`DateAdded`. Occurrences are computed (`DiaryEvent.OccursOn` / UI `diary.utils.ts`), never stored.
+
+### DiaryEntry  (one diary write-up for a day)
+`Id`, `UserId` (cascade), `Date` (**DateOnly**), `DiaryEventId?` (SetNull), `Title?`, `Body`,
+`DateAdded`, `DateUpdated`. Index (UserId, Date). Unique **(DiaryEventId, Date)** filtered to
+non-null: one write-up per occurrence. Deleting an event keeps its entries as free entries,
+copying the event title into `Title`.
+
 ## Migrations (chronological, in `Migrations/`)
 `InitialCreate` → `AddMusicalStyles` → `AddVideoViewCount` → `AddIsAdminToUser` →
 `AddMyStylesAndInProgress` → … (plus later ones for ratings, practice, instructors,

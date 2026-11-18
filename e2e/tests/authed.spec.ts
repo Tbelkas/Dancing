@@ -19,6 +19,7 @@ test.describe('authenticated', () => {
       ['/practice', 'Practice Log'],
       ['/library', 'Added videos'],
       ['/profile', 'My Profile'],
+      ['/diary', 'Dance Diary'],
     ];
 
     for (const [route, heading] of pages) {
@@ -113,6 +114,42 @@ test.describe('authenticated', () => {
     // Signing out must actually clear the token, not just repaint the header.
     await expect(page.getByTestId('nav-sign-in')).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem('dp_token'))).toBeNull();
+  });
+
+  /**
+   * Writes a free diary entry through the UI, proves it survived a reload, and deletes it
+   * through the API in `finally` so a failed assertion can't leave it in the test account.
+   */
+  test('a diary entry can be written from the account menu and is still there after a reload', async ({ authedPage: page }) => {
+    const marker = `e2e diary ${Date.now()}`;
+    let createdId: number | null = null;
+
+    await page.goto('/dances');
+    await page.getByTestId('user-menu-button').click();
+    await page.getByTestId('user-menu-diary').click();
+    await expect(page).toHaveURL(/\/diary$/);
+    await expect(page.getByTestId('diary-calendar').getByRole('gridcell').first()).toBeVisible();
+
+    try {
+      await page.getByTestId('diary-new-entry').click();
+      await page.getByTestId('diary-editor-body').fill(marker);
+      const saved = page.waitForResponse(r => r.url().includes('/diary/entries') && r.request().method() === 'POST');
+      await page.getByTestId('diary-save-entry').click();
+      const res = await saved;
+      expect(res.ok()).toBe(true);
+      createdId = (await res.json()).id;
+
+      await page.reload();
+      await expect(page.getByTestId('diary-day')).toContainText(marker);
+    } finally {
+      if (createdId != null) {
+        const token = await page.evaluate(() => localStorage.getItem('dp_token'));
+        const del = await page.request.delete(`${API_URL}/diary/entries/${createdId}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        expect(del.status()).toBe(204);
+      }
+    }
   });
 
   test('favorite toggles on the detail page and persists across a reload', async ({ authedPage: page }) => {

@@ -33,6 +33,7 @@ export const routes: Routes = [
   { path: 'library', title: 'Added Videos · Dance Platform', loadComponent: () => import('./pages/library/library.component').then(m => m.LibraryComponent), canActivate: [authGuard] },
   { path: 'choreos', title: 'My Choreos · Dance Platform', loadComponent: () => import('./pages/my-choreos/my-choreos.component').then(m => m.MyChoreosComponent), canActivate: [authGuard] },
   { path: 'practice', title: 'Practice Log · Dance Platform', loadComponent: () => import('./pages/practice/practice.component').then(m => m.PracticeComponent), canActivate: [authGuard] },
+  { path: 'diary', title: 'Dance Diary · Dance Platform', loadComponent: () => import('./pages/diary/diary.component').then(m => m.DiaryComponent), canActivate: [authGuard] },
   { path: 'admin/review', title: 'Review queue · Dance Platform', loadComponent: () => import('./pages/admin-review/admin-review.component').then(m => m.AdminReviewComponent), canActivate: [adminGuard] },
   { path: 'admin', title: 'Admin · Dance Platform', loadComponent: () => import('./pages/admin-dashboard/admin-dashboard.component').then(m => m.AdminDashboardComponent), canActivate: [adminGuard] },
   { path: 'admin/tags', title: 'Tags · Dance Platform', loadComponent: () => import('./pages/admin-tags/admin-tags.component').then(m => m.AdminTagsComponent), canActivate: [adminGuard] },

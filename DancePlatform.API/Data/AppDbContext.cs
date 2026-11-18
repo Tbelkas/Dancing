@@ -37,6 +37,8 @@ public class AppDbContext : DbContext
     public DbSet<RoadmapStepPrerequisite> RoadmapStepPrerequisites => Set<RoadmapStepPrerequisite>();
     public DbSet<GlossaryTerm> GlossaryTerms => Set<GlossaryTerm>();
     public DbSet<UserLearnedGlossaryTerm> UserLearnedGlossaryTerms => Set<UserLearnedGlossaryTerm>();
+    public DbSet<DiaryEvent> DiaryEvents => Set<DiaryEvent>();
+    public DbSet<DiaryEntry> DiaryEntries => Set<DiaryEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -509,5 +511,37 @@ public class AppDbContext : DbContext
             .WithMany(t => t.LearnedBy)
             .HasForeignKey(l => l.GlossaryTermId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // Dance diary: private to the user, gone with the account. Deleting an event keeps
+        // its write-ups (DiaryService detaches them first; SetNull is the backstop).
+        modelBuilder.Entity<DiaryEvent>()
+            .HasOne(e => e.User)
+            .WithMany()
+            .HasForeignKey(e => e.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<DiaryEvent>()
+            .HasIndex(e => e.UserId);
+
+        modelBuilder.Entity<DiaryEntry>()
+            .HasOne(e => e.User)
+            .WithMany()
+            .HasForeignKey(e => e.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<DiaryEntry>()
+            .HasOne(e => e.DiaryEvent)
+            .WithMany(ev => ev.Entries)
+            .HasForeignKey(e => e.DiaryEventId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<DiaryEntry>()
+            .HasIndex(e => new { e.UserId, e.Date });
+
+        // One write-up per occurrence of an event.
+        modelBuilder.Entity<DiaryEntry>()
+            .HasIndex(e => new { e.DiaryEventId, e.Date })
+            .IsUnique()
+            .HasFilter("\"DiaryEventId\" IS NOT NULL");
     }
 }

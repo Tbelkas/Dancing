@@ -6,6 +6,9 @@
         <p class="page-subtitle">Time is tracked automatically while you watch — or log a session by hand</p>
       </div>
       <div class="page-header__actions">
+        <a routerLink="/diary" class="btn btn--ghost btn--sm" title="Notes from your classes, by date">
+          <i class="fa-solid fa-book-open"></i> Diary
+        </a>
         @if (visibleSessions().length > 0) {
           <button class="btn btn--ghost btn--sm" (click)="exportCsv()" title="Download your full practice history as CSV">
             <i class="fa-solid fa-download"></i> Export CSV

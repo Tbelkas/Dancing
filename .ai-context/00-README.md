@@ -45,6 +45,7 @@ to drop into a session alongside core-context:
 - `module-context/dances-catalog.md`
 - `module-context/auth-and-profile.md`
 - `module-context/practice-log.md`
+- `module-context/diary.md`
 - `module-context/videos.md`
 - `module-context/roadmaps.md`
 - `module-context/glossary.md`

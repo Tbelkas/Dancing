@@ -180,6 +180,17 @@ per-request**, not stored. `dance` is null when the catalog has no move for the 
 | POST | `/practice` | Auth | `CreatePracticeSessionRequest { danceId, date (DateOnly), durationMinutes?, notes? }` |
 | DELETE | `/practice/{id}` | Auth | own sessions |
 
+## Diary — `/api/diary`  (class-level `[Authorize]`, everything scoped to the caller)
+| Method | Route | Auth | Notes |
+|---|---|---|---|
+| GET | `/diary/entries?from=&to=&eventId=` | Auth | `DiaryEntryDto[]` newest first; all params optional (UI loads everything) |
+| POST | `/diary/entries` | Auth | `SaveDiaryEntryRequest { date, eventId?, title?, body }`; 400 if empty, the event isn't the caller's, the date isn't an occurrence, or that occurrence already has an entry |
+| PUT | `/diary/entries/{id}` | Auth | same body; an event entry's date is pinned |
+| DELETE | `/diary/entries/{id}` | Auth | 204 |
+| GET | `/diary/events` | Auth | `DiaryEventDto[]` with `entryCount` |
+| POST/PUT | `/diary/events[/{id}]` | Auth | `SaveDiaryEventRequest { title, location?, startDate, endDate?, startTime? ("HH:mm:ss"), repeatEveryWeeks 0-52 }` |
+| DELETE | `/diary/events/{id}` | Auth | entries survive as free entries |
+
 ## Profile — `/api/profile`  (class-level `[Authorize]`)
 | Method | Path | Auth | Returns |
 |--------|------|------|---------|
