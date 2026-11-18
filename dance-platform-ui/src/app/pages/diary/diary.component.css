@@ -245,6 +245,7 @@
   border-left: 2px solid var(--color-music);
   background: rgba(98, 196, 176, 0.18);
 }
+.legend-class--due { border-left-color: var(--color-accent); background: var(--color-accent-glow); }
 
 /* Phones: titles can't fit in a 45px cell, so classes collapse to a bar each. */
 @media (max-width: 560px) {
@@ -262,6 +263,7 @@
   .calendar__event.is-written { background: var(--color-primary); }
   .calendar__event.is-due { background: var(--color-accent); }
   .legend-class { border-left: 0; height: 4px; background: var(--color-music); border-radius: 2px; }
+  .legend-class--due { background: var(--color-accent); }
 }
 
 /* ---------- Day panel ---------- */
