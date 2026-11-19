@@ -19,6 +19,9 @@ can carry one write-up, so a class's history reads back as a timeline.
 - Recurrence and calendar math in `core/utils/diary.utils.ts` (+ spec).
 
 ## Rules
+- A class repeats on one or more weekdays (`Weekdays` bitmask, bit 0 = Monday). "Every N weeks"
+  counts Monday-based calendar weeks from the start's week, so a Tue+Thu fortnightly class keeps
+  both days in the same on-week. `Weekdays = 0` means the start date's weekday.
 - **Occurrences are computed, not stored.** `occursOn` in `diary.utils.ts` must stay identical
   to `DiaryEvent.OccursOn` in C#. The server rejects an event entry on a non-occurrence day.
 - Day math goes through `addDays` / `daysBetween` (calendar fields / UTC day numbers), never

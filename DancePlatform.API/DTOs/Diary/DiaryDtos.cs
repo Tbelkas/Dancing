@@ -32,6 +32,8 @@ public class DiaryEventDto
     public DateOnly? EndDate { get; set; }
     public TimeOnly? StartTime { get; set; }
     public int RepeatEveryWeeks { get; set; }
+    /// <summary>Bitmask, bit 0 = Monday ... bit 6 = Sunday; 0 = the start date's weekday.</summary>
+    public int Weekdays { get; set; }
     /// <summary>How many occurrences have a write-up.</summary>
     public int EntryCount { get; set; }
 }
@@ -44,4 +46,6 @@ public class SaveDiaryEventRequest
     public DateOnly? EndDate { get; set; }
     public TimeOnly? StartTime { get; set; }
     [Range(0, 52)] public int RepeatEveryWeeks { get; set; }
+    /// <summary>Bitmask, bit 0 = Monday ... bit 6 = Sunday; 0 = the start date's weekday.</summary>
+    [Range(0, 127)] public int Weekdays { get; set; }
 }

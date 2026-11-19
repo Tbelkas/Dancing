@@ -13,8 +13,8 @@ import { PracticeSession } from '../../models/practice-session.model';
 import { toPracticeDateString } from '../../core/utils/video-url.utils';
 import { meaningfulSessions } from '../../core/utils/practice.utils';
 import {
-  addDays, lastOccurrenceOnOrBefore, monthGrid, occurrencesBetween, occursOn, parseLocalDate,
-  scheduleLabel, shiftMonth, shortTime
+  addDays, effectiveWeekdays, lastOccurrenceOnOrBefore, monthGrid, mondayIndex, occurrencesBetween,
+  occursOn, parseLocalDate, scheduleLabel, shiftMonth, shortTime, WEEKDAY_SHORT
 } from '../../core/utils/diary.utils';
 import { delayedLoading } from '../../core/utils/delayed-loading';
 
@@ -52,6 +52,8 @@ interface EventForm {
   startDate: string;
   startTime: string;
   repeatEveryWeeks: number;
+  /** Bitmask, bit 0 = Monday. */
+  weekdays: number;
   endDate: string;
 }
 
@@ -66,7 +68,7 @@ const UNWRITTEN_LOOKBACK_DAYS = 14;
   styleUrls: ['./diary.component.css']
 })
 export class DiaryComponent implements OnInit {
-  readonly weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  readonly weekdays = WEEKDAY_SHORT;
   readonly repeatOptions = [
     { value: 1, label: 'Every week' },
     { value: 2, label: 'Every 2 weeks' },
@@ -311,19 +313,37 @@ export class DiaryComponent implements OnInit {
   openNewEvent(): void {
     this.eventForm.set({
       id: null, title: '', location: '', startDate: this.selected(), startTime: '',
-      repeatEveryWeeks: 1, endDate: ''
+      repeatEveryWeeks: 1, weekdays: 1 << mondayIndex(this.selected()), endDate: ''
     });
   }
 
   editEvent(ev: DiaryEvent): void {
     this.eventForm.set({
       id: ev.id, title: ev.title, location: ev.location ?? '', startDate: ev.startDate,
-      startTime: shortTime(ev.startTime) ?? '', repeatEveryWeeks: ev.repeatEveryWeeks, endDate: ev.endDate ?? ''
+      startTime: shortTime(ev.startTime) ?? '', repeatEveryWeeks: ev.repeatEveryWeeks,
+      weekdays: effectiveWeekdays(ev), endDate: ev.endDate ?? ''
     });
   }
 
   updateEventForm(patch: Partial<EventForm>): void {
-    this.eventForm.update(f => f ? { ...f, ...patch } : f);
+    this.eventForm.update(f => {
+      if (!f) return f;
+      const next = { ...f, ...patch };
+      // Moving the first date while only its own weekday is picked moves the day with it;
+      // a hand-picked set of days is left alone.
+      if (patch.startDate && f.startDate && f.weekdays === 1 << mondayIndex(f.startDate)) {
+        next.weekdays = 1 << mondayIndex(patch.startDate);
+      }
+      return next;
+    });
+  }
+
+  hasWeekday(f: EventForm, i: number): boolean {
+    return (f.weekdays & (1 << i)) !== 0;
+  }
+
+  toggleWeekday(i: number): void {
+    this.eventForm.update(f => f ? { ...f, weekdays: f.weekdays ^ (1 << i) } : f);
   }
 
   closeEventForm(): void { this.eventForm.set(null); }
@@ -334,6 +354,7 @@ export class DiaryComponent implements OnInit {
     if (!f.title.trim()) { this.toast.error('Give the class a name.'); return; }
     if (!f.startDate) { this.toast.error('Pick the first date.'); return; }
     if (f.endDate && f.endDate < f.startDate) { this.toast.error('The last date has to come after the first.'); return; }
+    if (f.repeatEveryWeeks > 0 && !f.weekdays) { this.toast.error('Pick at least one day of the week.'); return; }
 
     const payload: SaveDiaryEventPayload = {
       title: f.title.trim(),
@@ -341,6 +362,7 @@ export class DiaryComponent implements OnInit {
       startDate: f.startDate,
       startTime: f.startTime ? `${f.startTime}:00` : null,
       repeatEveryWeeks: f.repeatEveryWeeks,
+      weekdays: f.repeatEveryWeeks > 0 ? f.weekdays : 0,
       endDate: f.repeatEveryWeeks > 0 && f.endDate ? f.endDate : null
     };
     const req = f.id != null ? this.diary.updateEvent(f.id, payload) : this.diary.createEvent(payload);
@@ -369,7 +391,7 @@ export class DiaryComponent implements OnInit {
     if (!ok) return;
     this.diary.updateEvent(ev.id, {
       title: ev.title, location: ev.location, startDate: ev.startDate, startTime: ev.startTime,
-      repeatEveryWeeks: ev.repeatEveryWeeks, endDate: last
+      repeatEveryWeeks: ev.repeatEveryWeeks, weekdays: ev.weekdays, endDate: last
     }).subscribe({
       next: saved => this.events.update(list => list.map(e => e.id === saved.id ? saved : e)),
       error: () => this.toast.error("Couldn't update that class.")

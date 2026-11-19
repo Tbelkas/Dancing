@@ -188,7 +188,7 @@ per-request**, not stored. `dance` is null when the catalog has no move for the 
 | PUT | `/diary/entries/{id}` | Auth | same body; an event entry's date is pinned |
 | DELETE | `/diary/entries/{id}` | Auth | 204 |
 | GET | `/diary/events` | Auth | `DiaryEventDto[]` with `entryCount` |
-| POST/PUT | `/diary/events[/{id}]` | Auth | `SaveDiaryEventRequest { title, location?, startDate, endDate?, startTime? ("HH:mm:ss"), repeatEveryWeeks 0-52 }` |
+| POST/PUT | `/diary/events[/{id}]` | Auth | `SaveDiaryEventRequest { title, location?, startDate, endDate?, startTime? ("HH:mm:ss"), repeatEveryWeeks 0-52, weekdays 0-127 (bit 0 = Mon; 0 = start's weekday) }` |
 | DELETE | `/diary/events/{id}` | Auth | entries survive as free entries |
 
 ## Profile — `/api/profile`  (class-level `[Authorize]`)

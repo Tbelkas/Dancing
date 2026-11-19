@@ -56,6 +56,38 @@
   gap: 0 16px;
 }
 .event-form__wide { grid-column: span 2; }
+.event-form__full { grid-column: 1 / -1; }
+.weekday-label {
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.weekday-picker { display: flex; flex-wrap: wrap; gap: 6px; }
+.weekday-picker__day {
+  min-width: 52px;
+  min-height: 38px;
+  padding: 6px 10px;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text-muted);
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.weekday-picker__day:hover { border-color: var(--color-primary); color: var(--color-primary); }
+.weekday-picker__day.is-on {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #07070D;
+}
 .event-form__actions {
   display: flex;
   justify-content: flex-end;
@@ -67,6 +99,7 @@
 @media (max-width: 480px) {
   .event-form__grid { grid-template-columns: 1fr; }
   .event-form__wide { grid-column: auto; }
+  .weekday-picker__day { min-width: 0; flex: 1 1 0; padding: 6px 0; }
 }
 
 /* ---------- Not written up yet ---------- */

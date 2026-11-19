@@ -28,6 +28,10 @@ public class DiaryEvent
     /// <summary>0 = one-off, 1 = weekly, 2 = every other week, and so on.</summary>
     public int RepeatEveryWeeks { get; set; }
 
+    /// <summary>Days of the week it repeats on, as a bitmask: bit 0 = Monday ... bit 6 = Sunday.
+    /// 0 means "the weekday of <see cref="StartDate"/>" (rows from before this column existed).</summary>
+    public int Weekdays { get; set; }
+
     public DateTime DateAdded { get; set; } = DateTime.UtcNow;
 
     public ICollection<DiaryEntry> Entries { get; set; } = new List<DiaryEntry>();
@@ -38,7 +42,17 @@ public class DiaryEvent
     {
         if (date < StartDate) return false;
         if (EndDate is { } end && date > end) return false;
-        var days = date.DayNumber - StartDate.DayNumber;
-        return RepeatEveryWeeks <= 0 ? days == 0 : days % (7 * RepeatEveryWeeks) == 0;
+        if (RepeatEveryWeeks <= 0) return date == StartDate;
+
+        var mask = Weekdays != 0 ? Weekdays : 1 << MondayIndex(StartDate);
+        if ((mask & (1 << MondayIndex(date))) == 0) return false;
+
+        // "Every N weeks" counts calendar weeks (Monday-based) from the start's week, so a
+        // Mon+Thu class every 2 weeks keeps both days in the same on-week.
+        var startMonday = StartDate.DayNumber - MondayIndex(StartDate);
+        var dateMonday = date.DayNumber - MondayIndex(date);
+        return (dateMonday - startMonday) / 7 % RepeatEveryWeeks == 0;
     }
+
+    private static int MondayIndex(DateOnly d) => ((int)d.DayOfWeek + 6) % 7;
 }

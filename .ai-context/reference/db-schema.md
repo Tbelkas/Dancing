@@ -231,6 +231,7 @@ purpose: most terms have no dance, and one dance can back several terms.
 `Id`, `UserId` (cascade), `Title`, `Location?`, `StartDate` (**DateOnly**, first occurrence; its
 weekday is every repeat's weekday), `EndDate?` (DateOnly, last day an occurrence may land on),
 `StartTime?` (TimeOnly, display only), `RepeatEveryWeeks` (0 = once, 1 = weekly, 2 = fortnightly...),
+`Weekdays` (int bitmask, bit 0 = Monday ... bit 6 = Sunday; 0 = the start date's weekday; migration `DiaryEventWeekdays`),
 `DateAdded`. Occurrences are computed (`DiaryEvent.OccursOn` / UI `diary.utils.ts`), never stored.
 
 ### DiaryEntry  (one diary write-up for a day)

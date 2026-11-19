@@ -22,6 +22,8 @@ export interface DiaryEvent {
   startTime: string | null;
   /** 0 = one-off, 1 = weekly, 2 = every other week, ... */
   repeatEveryWeeks: number;
+  /** Bitmask, bit 0 = Monday ... bit 6 = Sunday; 0 = the start date's weekday. */
+  weekdays: number;
   entryCount: number;
 }
 
@@ -39,4 +41,5 @@ export interface SaveDiaryEventPayload {
   endDate?: string | null;
   startTime?: string | null;
   repeatEveryWeeks: number;
+  weekdays: number;
 }

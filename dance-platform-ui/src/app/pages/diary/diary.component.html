@@ -19,7 +19,7 @@
   @if (eventForm(); as f) {
     <form class="card event-form" (ngSubmit)="saveEvent()" aria-labelledby="event-form-title">
       <h2 id="event-form-title" class="event-form__title">{{ f.id ? 'Edit class' : 'Add a class' }}</h2>
-      <p class="event-form__hint">A lesson or practice that repeats. It shows up on the calendar, and each time it happens you can write what you worked on.</p>
+      <p class="event-form__hint">A lesson or practice that repeats, on one day a week or several. It shows up on the calendar, and each time it happens you can write what you worked on.</p>
       <div class="event-form__grid">
         <div class="form-group event-form__wide">
           <label for="ev-title">Name</label>
@@ -51,6 +51,15 @@
           </select>
         </div>
         @if (f.repeatEveryWeeks > 0) {
+          <div class="form-group event-form__full">
+            <span class="weekday-label" id="ev-days-label">On</span>
+            <div class="weekday-picker" role="group" aria-labelledby="ev-days-label" data-testid="diary-weekdays">
+              @for (d of weekdays; track d; let i = $index) {
+                <button type="button" class="weekday-picker__day" [class.is-on]="hasWeekday(f, i)"
+                        [attr.aria-pressed]="hasWeekday(f, i)" (click)="toggleWeekday(i)">{{ d }}</button>
+              }
+            </div>
+          </div>
           <div class="form-group">
             <label for="ev-end">Last date <span class="optional">(optional)</span></label>
             <input id="ev-end" name="endDate" type="date" [min]="f.startDate"

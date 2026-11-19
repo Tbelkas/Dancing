@@ -121,7 +121,7 @@ The UI churns — declutter passes reshuffle markup regularly. Tests keyed on CS
 visible text would break on every one of those and teach you to ignore them. So the suite
 anchors on a small, deliberate set of `data-testid` attributes.
 
-**These 130 attributes are a contract. Treat them like a public API.**
+**These 131 attributes are a contract. Treat them like a public API.**
 
 The personal-skill-tree rows below (`roadmap-new` … `builder-step-clip`, and
 `profile-shared-roadmaps`) are **dormant**: the markup still carries them, but it is gated on
@@ -170,7 +170,7 @@ they are — the tests come back with the feature.
 | `signin-dialog`, `signin-username`, `signin-email`, `signin-password`, `signin-submit`, `signin-error` | `sign-in-dialog.component.html` | The in-place sign-in modal a signed-out visitor gets when they touch a roadmap node — distinct ids from `login-*`, which anchor the `/login` page |
 | `camera-toggle`, `stage-fullscreen` | `video-player` + `local-video-player` templates | The Camera tool button and the stage-fullscreen button — **on both players** |
 | `report-video-open`, `report-video-detail`, `report-video-send` | `report-video.component.ts` | "Something wrong?" under the playing video, and the form it opens. **Anonymous-visible** — that is the point of them, and the anon suite asserting them is what proves the control isn't quietly gated behind a sign-in. The test stops at Cancel: sending writes a real `VideoFlag` row to production |
-| `user-menu-diary`, `diary-calendar`, `diary-day`, `diary-new-entry`, `diary-editor-body`, `diary-save-entry`, `diary-write-class`, `diary-add-class` | `app.component.html` + `diary.component.html` | The Dance Diary: its account-menu link, the month grid, the selected-day panel, and the entry editor. The authed test writes one free entry and deletes it via the API in `finally`. **Never let a test add a class (`diary-add-class`) without deleting it** |
+| `user-menu-diary`, `diary-calendar`, `diary-day`, `diary-new-entry`, `diary-editor-body`, `diary-save-entry`, `diary-write-class`, `diary-add-class`, `diary-weekdays` | `app.component.html` + `diary.component.html` | The Dance Diary: its account-menu link, the month grid, the selected-day panel, and the entry editor. The authed test writes one free entry and deletes it via the API in `finally`. **Never let a test add a class (`diary-add-class`) without deleting it** |
 | `camera-pane`, `camera-close`, `camera-error`, `camera-notice`, `camera-replay`, `camera-exit-fullscreen` | `camera-pane.component.html` | The camera pane, its close button, its failure panel, its fallback notice, the delayed-replay `<video>`, and the fullscreen exit it carries |
 
 Everything else is selected by ARIA role or accessible name (`getByRole('button', { name:

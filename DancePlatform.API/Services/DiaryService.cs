@@ -120,6 +120,7 @@ public class DiaryService : IDiaryService
     private static bool Valid(SaveDiaryEventRequest r) =>
         !string.IsNullOrWhiteSpace(r.Title)
         && r.RepeatEveryWeeks is >= 0 and <= 52
+        && r.Weekdays is >= 0 and <= 127
         && (r.EndDate is null || r.EndDate >= r.StartDate);
 
     private static void Apply(DiaryEvent ev, SaveDiaryEventRequest r)
@@ -129,6 +130,7 @@ public class DiaryService : IDiaryService
         ev.StartDate = r.StartDate;
         ev.RepeatEveryWeeks = r.RepeatEveryWeeks;
         ev.EndDate = r.RepeatEveryWeeks == 0 ? null : r.EndDate;
+        ev.Weekdays = r.RepeatEveryWeeks == 0 ? 0 : r.Weekdays;
         ev.StartTime = r.StartTime;
     }
 
@@ -163,6 +165,7 @@ public class DiaryService : IDiaryService
             EndDate = e.EndDate,
             StartTime = e.StartTime,
             RepeatEveryWeeks = e.RepeatEveryWeeks,
+            Weekdays = e.Weekdays,
             EntryCount = e.Entries.Count
         });
 }
