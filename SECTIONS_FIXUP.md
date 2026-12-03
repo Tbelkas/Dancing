@@ -384,23 +384,12 @@ Goal: maximize chips across as many dance categories as possible.
   (same ytid, now only on video 2026, which is chipped).
 
 <!-- CHIP-QUEUE:START -->
-## Auto-detected chip queue _(last checked 2026-11-30 09:00)_
+## Auto-detected chip queue _(last checked 2026-12-03 13:39)_
 
-1741 tutorial video(s) awaiting section chips (0 new since last check):
+1730 tutorial video(s) awaiting section chips (0 new since last check):
 
 | VideoDbId | YtId | Dance |
 |---|---|---|
-| 2155 | c47gWAwQtgY | Box Tuts |
-| 2165 | bb-ohIks-hM | Hinges |
-| 2170 | 751f7MqhXB4 | 3D Space |
-| 2172 | h8BPawC_iXk | Floor Tuts |
-| 2173 | FiT3L6q5gr8 | Tutting Patterns |
-| 2175 | 5QkCBJ1GJtc | Tutting Combo |
-| 2177 | lQgGOEcs6Is | Tutting Musicality |
-| 2183 | y2H95jnZf0Y | Digits |
-| 2197 | vbaCmDvrFxw | Ballroom Herstory |
-| 2198 | cL5uGHqhnYw | Ballroom Herstory |
-| 2202 | cL5uGHqhnYw | Ballroom Categories |
 | 2207 | y3Uk_ZxiLV0 | Vogue Musicality |
 | 2214 | gbtpL86VLHE | Arms Control |
 | 2219 | D-s3gsiKpDM | Vogue Fem Dramatics |
