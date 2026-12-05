@@ -384,17 +384,12 @@ Goal: maximize chips across as many dance categories as possible.
   (same ytid, now only on video 2026, which is chipped).
 
 <!-- CHIP-QUEUE:START -->
-## Auto-detected chip queue _(last checked 2026-12-03 13:39)_
+## Auto-detected chip queue _(last checked 2026-12-05 13:24)_
 
-1730 tutorial video(s) awaiting section chips (0 new since last check):
+1725 tutorial video(s) awaiting section chips (0 new since last check):
 
 | VideoDbId | YtId | Dance |
 |---|---|---|
-| 2207 | y3Uk_ZxiLV0 | Vogue Musicality |
-| 2214 | gbtpL86VLHE | Arms Control |
-| 2219 | D-s3gsiKpDM | Vogue Fem Dramatics |
-| 2229 | ln8msNBsWk0 | Hand Performance |
-| 2233 | DcNz6mbir93 | Waacking Arm Drills |
 | 2248 | Y9zWV-Slz6I | Drop it Low |
 | 2278 | 611BmoPoo8s | Creep |
 | 2296 | pJYwmLxTHFE | The Dab |
