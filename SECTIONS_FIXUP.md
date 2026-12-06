@@ -384,17 +384,12 @@ Goal: maximize chips across as many dance categories as possible.
   (same ytid, now only on video 2026, which is chipped).
 
 <!-- CHIP-QUEUE:START -->
-## Auto-detected chip queue _(last checked 2026-12-05 13:24)_
+## Auto-detected chip queue _(last checked 2026-12-06 08:16)_
 
-1725 tutorial video(s) awaiting section chips (0 new since last check):
+1720 tutorial video(s) awaiting section chips (0 new since last check):
 
 | VideoDbId | YtId | Dance |
 |---|---|---|
-| 2248 | Y9zWV-Slz6I | Drop it Low |
-| 2278 | 611BmoPoo8s | Creep |
-| 2296 | pJYwmLxTHFE | The Dab |
-| 2300 | fo1XNw1LG-o | Heel Toe Snake |
-| 2307 | 6fkq5MBLD0M | Spongebob Shuffle |
 | 2312 | Qj2TevFCLkw | Middle Splits |
 | 2320 | PLAWTUKO2Vk | Carlton |
 | 2347 | NtBqKGXtZSg | Toe Taps |
