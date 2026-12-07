@@ -384,17 +384,12 @@ Goal: maximize chips across as many dance categories as possible.
   (same ytid, now only on video 2026, which is chipped).
 
 <!-- CHIP-QUEUE:START -->
-## Auto-detected chip queue _(last checked 2026-12-06 08:16)_
+## Auto-detected chip queue _(last checked 2026-12-07 08:16)_
 
-1720 tutorial video(s) awaiting section chips (0 new since last check):
+1715 tutorial video(s) awaiting section chips (0 new since last check):
 
 | VideoDbId | YtId | Dance |
 |---|---|---|
-| 2312 | Qj2TevFCLkw | Middle Splits |
-| 2320 | PLAWTUKO2Vk | Carlton |
-| 2347 | NtBqKGXtZSg | Toe Taps |
-| 2358 | sFpcX-MCcEY | La Gozadera |
-| 2363 | Y3Wzzjs9ih8 | Pa' Lante |
 | 2366 | mhQDOPyxX8g | The Watusi |
 | 2377 | S2AJ3tAAjyc | Criss Cross Hop & Tap |
 | 2383 | qujbNH7Nmek | Mashed Potato |
