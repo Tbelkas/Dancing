@@ -384,17 +384,12 @@ Goal: maximize chips across as many dance categories as possible.
   (same ytid, now only on video 2026, which is chipped).
 
 <!-- CHIP-QUEUE:START -->
-## Auto-detected chip queue _(last checked 2026-12-07 08:16)_
+## Auto-detected chip queue _(last checked 2026-12-11 11:51)_
 
-1715 tutorial video(s) awaiting section chips (0 new since last check):
+1710 tutorial video(s) awaiting section chips (0 new since last check):
 
 | VideoDbId | YtId | Dance |
 |---|---|---|
-| 2366 | mhQDOPyxX8g | The Watusi |
-| 2377 | S2AJ3tAAjyc | Criss Cross Hop & Tap |
-| 2383 | qujbNH7Nmek | Mashed Potato |
-| 2384 | 2jOtqCJn9mI | Fan Motion |
-| 2401 | VEE5qqDPVGY | Real Love |
 | 2429 | 9uFWjzalOqY | Vosho |
 | 2434 | 11AFA96QYq4 | Clogging |
 | 2442 | oFgER9x40ww | Light Jig Step |
