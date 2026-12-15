@@ -34,11 +34,16 @@ export class LocalVideoPlayerComponent extends PlayerBaseComponent implements On
   @Output() durationDetected = new EventEmitter<number>();
   @ViewChild('videoEl', { static: true }) videoEl!: ElementRef<HTMLVideoElement>;
   @ViewChild('mediaEl', { static: true }) mediaEl!: ElementRef<HTMLElement>;
+  @ViewChild('videoFrame', { static: true }) videoFrame!: ElementRef<HTMLElement>;
+  @ViewChild(CameraPaneComponent) cameraPane?: CameraPaneComponent;
 
   readonly rotationOptions = [0, 90, 180, 270];
   readonly zoomOptions = [1, 1.5, 2, 3];
   readonly minRate = 0.25;
   readonly maxRate = 2;
+  readonly minChoreoWidth = 30;
+  readonly maxChoreoWidth = 70;
+  readonly choreoWidth = signal(50);
   rotationDeg = signal(0);
   activeLoopId = signal<number | null>(null);
   zoom = signal(1);
@@ -50,6 +55,10 @@ export class LocalVideoPlayerComponent extends PlayerBaseComponent implements On
   private dragMoved = false;
   private dragStartX = 0;
   private dragStartY = 0;
+  private rewindingLoop = false;
+  private readonly frameResizeObserver = new ResizeObserver(() => {
+    if (this.zoom() > 1) this.clampPan();
+  });
 
   /** Native pixel size of the file, read from metadata; drives the sideways layout. */
   private naturalWidth = signal(0);
@@ -61,6 +70,7 @@ export class LocalVideoPlayerComponent extends PlayerBaseComponent implements On
     this.restorePlayerPrefs();
     document.addEventListener('keydown', this.keydownHandler);
     document.addEventListener('fullscreenchange', this.fullscreenHandler);
+    this.frameResizeObserver.observe(this.videoFrame.nativeElement);
     void this.restoreCamera();
   }
 
@@ -68,6 +78,7 @@ export class LocalVideoPlayerComponent extends PlayerBaseComponent implements On
     this.destroyed = true;
     document.removeEventListener('keydown', this.keydownHandler);
     document.removeEventListener('fullscreenchange', this.fullscreenHandler);
+    this.frameResizeObserver.disconnect();
     // Frees the device: a stream left running keeps the camera light on after navigation.
     this.camera.release(this);
     this.clearFlashTimeout();
@@ -78,6 +89,43 @@ export class LocalVideoPlayerComponent extends PlayerBaseComponent implements On
   onPlayStateChange(playing: boolean): void {
     this.playing.set(playing);
     this.playingChange.emit(playing);
+    if (!playing && this.video.paused) this.cameraPane?.pauseLoopPass();
+  }
+
+  onVideoEmptied(): void {
+    this.rewindingLoop = false;
+    this.videoDuration.set(0);
+    this.cameraPane?.setLoopDelay(false);
+  }
+
+  onVideoSeeking(): void {
+    if (!this.rewindingLoop || this.video.currentTime !== this.repeatStart) this.cameraPane?.resetLoopPass();
+  }
+
+  onVideoSeeked(): void {
+    this.rewindingLoop = false;
+    this.onPlaybackReady();
+  }
+
+  onPlaybackWaiting(): void {
+    if (!this.rewindingLoop) this.cameraPane?.pauseLoopPass();
+  }
+
+  onPlaybackReady(): void {
+    const video = this.video;
+    if (video.paused || video.seeking || video.readyState < video.HAVE_FUTURE_DATA) return;
+    const atStart = Math.abs(video.currentTime - this.repeatStart) <= 0.15;
+    this.cameraPane?.resumeLoopPass(atStart);
+  }
+
+  canRecordLoop(): boolean {
+    return this.videoDuration() > 0 && this.repeatEnd > this.repeatStart && this.repeatEnd <= this.videoDuration();
+  }
+
+  onLoopDelayChange(active: boolean): void {
+    if (!active) return;
+    if (this.repeating()) this.onRepeatArmed();
+    else this.toggleRepeat();
   }
 
   onLoadedMetadata(): void {
@@ -96,26 +144,31 @@ export class LocalVideoPlayerComponent extends PlayerBaseComponent implements On
   /** Native timeupdate fires ~4×/s — plenty to wrap an A→B loop and drive the seek bar. */
   onTimeUpdate(): void {
     this.currentTime.set(this.video.currentTime);
-    if (!this.repeating() || this.repeatEnd <= this.repeatStart) return;
-    if (this.video.currentTime >= this.repeatEnd) {
-      this.video.currentTime = this.repeatStart;
-      void this.video.play();
-      this.pulseLoopFlash();
-    }
+    if (!this.repeating() || this.repeatEnd <= this.repeatStart || this.video.seeking) return;
+    if (this.video.currentTime >= this.repeatEnd) this.wrapLoop();
   }
 
   onEnded(): void {
-    if (this.repeating() && this.repeatEnd > this.repeatStart) {
-      this.video.currentTime = this.repeatStart;
-      void this.video.play();
-      this.pulseLoopFlash();
-    }
+    if (this.repeating() && this.repeatEnd > this.repeatStart && !this.video.seeking) this.wrapLoop();
+  }
+
+  private wrapLoop(): void {
+    this.cameraPane?.finishLoopPass();
+    this.rewindLoop();
+    this.pulseLoopFlash();
+  }
+
+  private rewindLoop(): void {
+    this.rewindingLoop = this.loopDelay();
+    this.video.currentTime = this.repeatStart;
+    void this.video.play();
   }
 
   /** The native element takes any playbackRate, so speed is a continuous slider
    *  here (unlike the YouTube player, whose API only accepts its preset rates). */
   override setRate(rate: number): void {
     const clamped = Math.round(Math.min(this.maxRate, Math.max(this.minRate, rate)) * 100) / 100;
+    if (clamped !== this.currentRate()) this.cameraPane?.resetLoopPass();
     this.currentRate.set(clamped);
     this.video.playbackRate = clamped;
   }
@@ -154,17 +207,16 @@ export class LocalVideoPlayerComponent extends PlayerBaseComponent implements On
   }
 
   /** When sideways, the frame takes the rotated picture's aspect (height / width). */
-  sidewaysAspect(): string | null {
+  sidewaysAspect(): number | null {
     if (!this.sideways()) return null;
     const w = this.naturalWidth();
     const h = this.naturalHeight();
-    return w > 0 && h > 0 ? `${h} / ${w}` : '9 / 16';
+    return w > 0 && h > 0 ? h / w : 9 / 16;
   }
 
-  /** Rotation turns the native control bar with the picture (vertical seek bar,
-   *  sideways time) and zoom would magnify it, so both swap in our own controls. */
+  /** Split playback needs the fullscreen control to target the entire stage. */
   customControls(): boolean {
-    return this.rotationDeg() !== 0 || this.zoom() > 1;
+    return this.rotationDeg() !== 0 || this.zoom() > 1 || this.splitCamera();
   }
 
   setZoom(level: number): void {
@@ -232,21 +284,55 @@ export class LocalVideoPlayerComponent extends PlayerBaseComponent implements On
   }
 
   /**
-   * A rotated picture is positioned against the whole media frame, so splitting that
-   * frame into columns would leave the video lying across the camera. Ghost the camera
-   * over it instead, and hide the switch that can't work here.
+   * Keep the camera beside the choreography during Loop delay, including rotated clips.
    */
   override cameraLayout(): CameraLayout {
-    return this.sideways() ? 'overlay' : this.camera.layout();
+    return this.loopDelay() ? 'side' : this.sideways() ? 'overlay' : this.camera.layout();
+  }
+
+  loopDelay(): boolean {
+    return this.cameraOn() && (this.cameraPane?.loopDelay() ?? false);
   }
 
   override cameraLayoutLocked(): boolean {
-    return this.sideways();
+    return this.loopDelay() || this.sideways();
   }
 
-  /** Rotated or zoomed playback swaps in our own bar, which has a fullscreen button. */
-  override showFullscreenTool(): boolean {
-    return super.showFullscreenTool() && !this.customControls();
+  splitCamera(): boolean {
+    return this.cameraOn() && this.cameraLayout() === 'side';
+  }
+
+  startSplitResize(event: PointerEvent): void {
+    if (event.button !== 0 || !event.isPrimary) return;
+    const handle = event.currentTarget as HTMLElement;
+    handle.focus({ preventScroll: true });
+    handle.setPointerCapture(event.pointerId);
+  }
+
+  moveSplitResize(event: PointerEvent): void {
+    const handle = event.currentTarget as HTMLElement;
+    if (!handle.hasPointerCapture(event.pointerId)) return;
+    const stage = this.mediaEl.nativeElement.getBoundingClientRect();
+    const dividerWidth = handle.getBoundingClientRect().width;
+    this.setChoreoWidth(100 * (event.clientX - stage.left - dividerWidth / 2) / (stage.width - dividerWidth));
+  }
+
+  onSplitResizeKey(event: KeyboardEvent): void {
+    let width: number;
+    switch (event.key) {
+      case 'ArrowLeft': width = this.choreoWidth() - 5; break;
+      case 'ArrowRight': width = this.choreoWidth() + 5; break;
+      case 'Home': width = this.minChoreoWidth; break;
+      case 'End': width = this.maxChoreoWidth; break;
+      default: return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    this.setChoreoWidth(width);
+  }
+
+  setChoreoWidth(width: number): void {
+    this.choreoWidth.set(Math.round(Math.min(this.maxChoreoWidth, Math.max(this.minChoreoWidth, width))));
   }
 
   /** The media frame (not the raw <video>) fullscreens, so the rotation layout carries over. */
@@ -255,8 +341,21 @@ export class LocalVideoPlayerComponent extends PlayerBaseComponent implements On
   }
 
   protected override onRepeatArmed(): void {
-    this.video.currentTime = this.repeatStart;
-    void this.video.play();
+    this.rewindLoop();
+  }
+
+  protected override onRepeatDisarmed(): void {
+    this.cameraPane?.setLoopDelay(false);
+  }
+
+  override onStartSliderChange(value: number): void {
+    super.onStartSliderChange(value);
+    this.onLoopRangeChanged();
+  }
+
+  override onEndSliderChange(value: number): void {
+    super.onEndSliderChange(value);
+    this.onLoopRangeChanged();
   }
 
   protected override seekAndPlay(seconds: number): void {
@@ -269,8 +368,15 @@ export class LocalVideoPlayerComponent extends PlayerBaseComponent implements On
     this.activeLoopId.set(loop.id);
     this.repeatStart = loop.startTime;
     if (loop.endTime != null) this.repeatEnd = loop.endTime;
+    this.onLoopRangeChanged();
     this.video.currentTime = loop.startTime;
     void this.video.play();
+  }
+
+  private onLoopRangeChanged(): void {
+    if (!this.loopDelay()) return;
+    if (!this.canRecordLoop()) this.cameraPane?.setLoopDelay(false);
+    else this.cameraPane?.resetLoopPass();
   }
 
   protected override currentPlaybackTime(): number {
@@ -289,7 +395,7 @@ export class LocalVideoPlayerComponent extends PlayerBaseComponent implements On
   /** The zoomed picture fills the frame ×zoom, so panning past (zoom−1)/2 of the
    *  frame in any direction would drag its edge into view — clamp there. */
   private clampPan(): void {
-    const frame = this.mediaEl.nativeElement;
+    const frame = this.videoFrame.nativeElement;
     const maxX = ((this.zoom() - 1) / 2) * frame.clientWidth;
     const maxY = ((this.zoom() - 1) / 2) * frame.clientHeight;
     this.panX.update(v => Math.max(-maxX, Math.min(maxX, v)));

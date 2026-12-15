@@ -20,71 +20,91 @@
   }
 
   <div #mediaEl class="player-media"
-       [class.player-media--mirrored]="mirrored()"
-       [class.player-media--sideways]="sideways()"
-       [class.player-media--zoomed]="zoom() > 1"
-       [class.player-media--camera]="cameraOn()"
-       [class.player-media--camera-overlay]="cameraOn() && cameraLayout() === 'overlay'"
-       [style.aspectRatio]="sidewaysAspect()">
-    <video #videoEl
-      class="local-video"
-      [src]="src"
-      [style.transform]="videoTransform()"
-      [controls]="!customControls()"
-      playsinline
-      preload="metadata"
-      (loadedmetadata)="onLoadedMetadata()"
-      (timeupdate)="onTimeUpdate()"
-      (play)="onPlayStateChange(true)"
-      (pause)="onPlayStateChange(false)"
-      (volumechange)="onVolumeChange()"
-      (pointerdown)="onVideoPointerDown($event)"
-      (pointermove)="onVideoPointerMove($event)"
-      (pointerup)="onVideoPointerUp()"
-      (pointercancel)="onVideoPointerUp()"
-      (click)="onVideoClick()"
-      (ended)="onEnded()">
-    </video>
-    <!-- Inside the media frame on purpose: it fullscreens with the video. -->
-    @if (cameraOn()) {
-      <app-camera-pane [layout]="cameraLayout()" [layoutLocked]="cameraLayoutLocked()"
-                         [isFullscreen]="fullscreen()" (exitFullscreen)="toggleFullscreen()" />
-    }
-    @if (customControls()) {
-      <div class="rc" [class.rc--fade]="playing()">
-        <button class="rc__btn" (click)="togglePlay()" [attr.aria-label]="playing() ? 'Pause' : 'Play'">
-          <i class="fa-solid" [class.fa-play]="!playing()" [class.fa-pause]="playing()"></i>
-        </button>
-        @if (repeating() || repeatStart > 0) {
-          <button class="rc__btn" (click)="jumpToLoopStart()" title="Go to loop start" aria-label="Go to loop start">
-            <i class="fa-solid fa-backward-step"></i>
+       [class.local-stage--split]="splitCamera()"
+       [style.--choreo-column]="choreoWidth() + 'fr'"
+       [style.--camera-column]="(100 - choreoWidth()) + 'fr'"
+       [style.--rotated-aspect]="sidewaysAspect()">
+    <div #videoFrame id="choreo-video-pane" class="local-video-frame"
+       [class.local-video-frame--sideways]="sideways()"
+       [class.local-video-frame--zoomed]="zoom() > 1">
+      <video #videoEl
+        class="local-video"
+        [src]="src"
+        [style.transform]="videoTransform()"
+        [controls]="!customControls()"
+        playsinline
+        preload="metadata"
+        (loadedmetadata)="onLoadedMetadata()"
+        (emptied)="onVideoEmptied()"
+        (timeupdate)="onTimeUpdate()"
+        (play)="onPlayStateChange(true)"
+        (pause)="onPlayStateChange(false)"
+        (playing)="onPlaybackReady()"
+        (waiting)="onPlaybackWaiting()"
+        (seeking)="onVideoSeeking()"
+        (seeked)="onVideoSeeked()"
+        (volumechange)="onVolumeChange()"
+        (pointerdown)="onVideoPointerDown($event)"
+        (pointermove)="onVideoPointerMove($event)"
+        (pointerup)="onVideoPointerUp()"
+        (pointercancel)="onVideoPointerUp()"
+        (click)="onVideoClick()"
+        (ended)="onEnded()">
+      </video>
+      @if (customControls()) {
+        <div class="rc" [class.rc--fade]="playing()">
+          <button class="rc__btn" (click)="togglePlay()" [attr.aria-label]="playing() ? 'Pause' : 'Play'">
+            <i class="fa-solid" [class.fa-play]="!playing()" [class.fa-pause]="playing()"></i>
           </button>
-        }
-        <span class="rc__time">{{ formatTime(currentTime()) }}</span>
-        <input type="range" class="rc__seek" [min]="0" [max]="videoDuration()" step="0.1" [value]="currentTime()"
-          aria-label="Seek" [attr.aria-valuetext]="formatTime(currentTime())"
-          [style.--fill.%]="videoDuration() > 0 ? (currentTime() / videoDuration()) * 100 : 0"
-          (input)="seekTo(+$any($event.target).value)" />
-        <span class="rc__time">{{ formatTime(videoDuration()) }}</span>
-        <div class="rc__volume">
-          <button class="rc__btn" (click)="toggleMute()" [attr.aria-label]="muted() ? 'Unmute' : 'Mute'">
-            <i [class]="'fa-solid ' + volumeIcon()"></i>
-          </button>
-          <input type="range" class="rc__vol" min="0" max="1" step="0.05"
-            [value]="muted() ? 0 : volume()" [style.--fill.%]="volumePct()"
-            aria-label="Volume" [attr.aria-valuetext]="volumePct() + '%'"
-            (input)="setVolume(+$any($event.target).value)" />
+          @if (repeating() || repeatStart > 0) {
+            <button class="rc__btn" (click)="jumpToLoopStart()" title="Go to loop start" aria-label="Go to loop start">
+              <i class="fa-solid fa-backward-step"></i>
+            </button>
+          }
+          <span class="rc__time">{{ formatTime(currentTime()) }}</span>
+          <input type="range" class="rc__seek" [min]="0" [max]="videoDuration()" step="0.1" [value]="currentTime()"
+            aria-label="Seek" [attr.aria-valuetext]="formatTime(currentTime())"
+            [style.--fill.%]="videoDuration() > 0 ? (currentTime() / videoDuration()) * 100 : 0"
+            (input)="seekTo(+$any($event.target).value)" />
+          <span class="rc__time">{{ formatTime(videoDuration()) }}</span>
+          <div class="rc__volume">
+            <button class="rc__btn" (click)="toggleMute()" [attr.aria-label]="muted() ? 'Unmute' : 'Mute'">
+              <i [class]="'fa-solid ' + volumeIcon()"></i>
+            </button>
+            <input type="range" class="rc__vol" min="0" max="1" step="0.05"
+              [value]="muted() ? 0 : volume()" [style.--fill.%]="volumePct()"
+              aria-label="Volume" [attr.aria-valuetext]="volumePct() + '%'"
+              (input)="setVolume(+$any($event.target).value)" />
+          </div>
+          @if (canFullscreen) {
+            <button class="rc__btn" (click)="toggleFullscreen()" [attr.aria-label]="fullscreen() ? 'Exit fullscreen' : 'Fullscreen'">
+              <i class="fa-solid" [class.fa-expand]="!fullscreen()" [class.fa-compress]="fullscreen()"></i>
+            </button>
+          }
         </div>
-        <button class="rc__btn" (click)="toggleFullscreen()" [attr.aria-label]="fullscreen() ? 'Exit fullscreen' : 'Fullscreen'">
-          <i class="fa-solid" [class.fa-expand]="!fullscreen()" [class.fa-compress]="fullscreen()"></i>
-        </button>
+      }
+      @if (loopFlash()) {
+        <div class="loop-flash" aria-hidden="true"><i class="fa-solid fa-rotate-left"></i></div>
+      }
+      @if (mirrored()) {
+        <span class="mirror-tag" aria-hidden="true"><i class="fa-solid fa-left-right"></i> Mirrored</span>
+      }
+    </div>
+    @if (splitCamera()) {
+      <div class="split-divider" role="separator" tabindex="0" aria-label="Resize choreography and camera"
+           aria-orientation="vertical" aria-controls="choreo-video-pane"
+           [attr.aria-valuemin]="minChoreoWidth" [attr.aria-valuemax]="maxChoreoWidth"
+           [attr.aria-valuenow]="choreoWidth()"
+           [attr.aria-valuetext]="'Choreography ' + choreoWidth() + '%, camera ' + (100 - choreoWidth()) + '%'"
+           (pointerdown)="startSplitResize($event)" (pointermove)="moveSplitResize($event)"
+           (keydown)="onSplitResizeKey($event)" (dblclick)="setChoreoWidth(50)">
+        <span class="split-divider__grip" aria-hidden="true"></span>
       </div>
     }
-    @if (loopFlash()) {
-      <div class="loop-flash" aria-hidden="true"><i class="fa-solid fa-rotate-left"></i></div>
-    }
-    @if (mirrored()) {
-      <span class="mirror-tag" aria-hidden="true"><i class="fa-solid fa-left-right"></i> Mirrored</span>
+    @if (cameraOn()) {
+      <app-camera-pane [layout]="cameraLayout()" [layoutLocked]="cameraLayoutLocked()"
+                       [loopDelayAvailable]="canRecordLoop()" (loopDelayChange)="onLoopDelayChange($event)"
+                       [isFullscreen]="fullscreen()" (exitFullscreen)="toggleFullscreen()" />
     }
   </div>
 
@@ -109,11 +129,9 @@
         </button>
         <button class="tool-btn" data-testid="camera-toggle" [class.is-open]="cameraOn()" (click)="toggleCamera()"
                 [attr.aria-pressed]="cameraOn()"
-                title="Show your own camera beside the video — nothing is recorded or uploaded">
+                title="Show your own camera beside the video. Camera replay stays in this browser.">
           <i class="fa-solid" [class.fa-video]="!cameraOn()" [class.fa-video-slash]="cameraOn()"></i> Camera
         </button>
-        <!-- The native <video> controls fullscreen the video alone, leaving the camera
-             behind. This one takes the whole stage. -->
         @if (showFullscreenTool()) {
           <button class="tool-btn" data-testid="stage-fullscreen" (click)="toggleFullscreen()"
                   [attr.aria-pressed]="fullscreen()"

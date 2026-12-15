@@ -38,9 +38,13 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: var(--camera-fit, cover);
   background: #07070D;
   display: block;
+}
+
+.cam--loop-delay .cam__video {
+  object-fit: contain;
 }
 
 /* Overlay mode ghosts the feed over the instructor so you can see your limbs
@@ -162,6 +166,14 @@
   pointer-events: auto;
 }
 
+.cam--overlay .cam__bar {
+  pointer-events: none;
+}
+
+.cam--overlay .cam__bar button {
+  pointer-events: auto;
+}
+
 /* An open settings panel pins the bar — its toggle lives there and must stay hittable. */
 .cam:hover .cam__bar,
 .cam__bar:focus-within,
@@ -221,6 +233,7 @@
 .cam__delay {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 4px;
 }
 
@@ -250,6 +263,11 @@
 
 .cam__chip:hover {
   border-color: var(--color-primary);
+}
+
+.cam__chip:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 /* An armed delay carries the coral "this is a practice tool that's running" cue,

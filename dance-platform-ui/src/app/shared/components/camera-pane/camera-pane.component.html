@@ -1,6 +1,7 @@
 <!-- The pane sits inside the player's media frame, so it fullscreens with the video
      and (in overlay mode) can ghost straight over it. -->
-<div class="cam" [class.cam--overlay]="isOverlay" [style.--cam-opacity]="isOverlay ? camera.opacity() : 1"
+<div class="cam" [class.cam--overlay]="isOverlay" [class.cam--loop-delay]="loopDelay()"
+     [style.--cam-opacity]="isOverlay ? camera.opacity() : 1"
      role="group" aria-label="Your camera" data-testid="camera-pane">
 
   <!-- Two elements rather than one swapped source: the live feed keeps running behind
@@ -12,7 +13,7 @@
   <video #replayEl class="cam__video cam__video--replay" data-testid="camera-replay"
          [class.cam__video--mirrored]="camera.mirrored()"
          [class.cam__video--hidden]="!showingReplay()"
-         muted playsinline loop></video>
+         muted playsinline [loop]="!loopDelay()"></video>
 
   @if (camera.status() === 'starting') {
     <p class="cam__msg"><i class="fa-solid fa-spinner cam__spin"></i> Waiting for your camera…</p>
@@ -34,7 +35,10 @@
   @if (camera.status() === 'on') {
     <span class="cam__tag" [class.cam__tag--delayed]="showingReplay()" aria-hidden="true">
       @if (showingReplay()) {
-        <i class="fa-solid fa-clock-rotate-left"></i> −{{ camera.delaySeconds() }}s
+        <i class="fa-solid fa-clock-rotate-left"></i>
+        {{ loopDelay() ? 'Last take' : '−' + camera.delaySeconds() + 's' }}
+      } @else if (loopDelay()) {
+        <i class="fa-solid fa-video"></i> {{ delayUnavailable() ? 'Replay unavailable' : 'Waiting for first take' }}
       } @else {
         <i class="fa-solid fa-video"></i> You
       }
@@ -61,9 +65,15 @@
     <span class="cam__delay" role="group" aria-label="Delayed replay">
       <span class="cam__delay-label">Delay</span>
       @for (seconds of camera.delayOptions; track seconds) {
-        <button class="cam__chip" [class.is-on]="camera.delaySeconds() === seconds"
-                (click)="toggleDelay(seconds)" [attr.aria-pressed]="camera.delaySeconds() === seconds"
+        <button class="cam__chip" [class.is-on]="!loopDelay() && camera.delaySeconds() === seconds"
+                (click)="toggleDelay(seconds)" [attr.aria-pressed]="!loopDelay() && camera.delaySeconds() === seconds"
                 [attr.aria-label]="'Replay the last ' + seconds + ' seconds'">{{ seconds }}s</button>
+      }
+      @if (loopDelayAvailable !== null) {
+        <button class="cam__chip" [class.is-on]="loopDelay()" (click)="setLoopDelay(!loopDelay())"
+                [attr.aria-pressed]="loopDelay()"
+                [disabled]="!loopDelay() && (!loopDelayAvailable || !camera.delaySupported || camera.status() !== 'on')"
+                title="Replay your previous pass beside the choreography">Loop</button>
       }
     </span>
 
@@ -120,6 +130,8 @@
 
       @if (delayUnavailable()) {
         <p class="cam__hint">This browser can't record video, so delayed replay isn't available here.</p>
+      } @else if (loopDelay()) {
+        <p class="cam__hint">Watch your last take beside the choreography while the next pass records. Takes stay in this browser.</p>
       } @else if (camera.delaySeconds() > 0) {
         <p class="cam__hint">
           Looping the last {{ camera.delaySeconds() }}s while the next {{ camera.delaySeconds() }}s records.

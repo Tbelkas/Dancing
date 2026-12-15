@@ -1,3 +1,97 @@
+.local-video-frame {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  background: #000;
+}
+
+.player-media:not(.local-stage--split):not(:fullscreen):has(.local-video-frame--sideways) {
+  max-width: calc(72vh * var(--rotated-aspect));
+  margin-inline: auto;
+}
+
+.local-stage--split {
+  display: grid;
+  grid-template-columns: minmax(0, var(--choreo-column)) 18px minmax(0, var(--camera-column));
+  grid-template-rows: minmax(0, 1fr);
+  width: 100%;
+  aspect-ratio: 8 / 3;
+  min-height: min(220px, 72vh);
+  max-height: 72vh;
+  background: #07070d;
+}
+
+.local-stage--split .local-video-frame {
+  container-type: size;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  overflow: hidden;
+}
+
+.local-stage--split .local-video-frame:not(.local-video-frame--sideways) .local-video {
+  height: 100%;
+  max-height: none;
+  object-fit: contain;
+}
+
+.local-stage--split app-camera-pane {
+  --camera-fit: contain;
+}
+
+.local-stage--split:fullscreen {
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+}
+
+.split-divider {
+  display: grid;
+  place-items: center;
+  background: #11111a;
+  color: #9999ab;
+  cursor: col-resize;
+  touch-action: none;
+  transition: background-color var(--transition), color var(--transition);
+}
+
+.split-divider:hover,
+.split-divider:active,
+.split-divider:focus-visible {
+  background: #272734;
+  color: var(--color-primary);
+}
+
+.split-divider:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.split-divider__grip {
+  width: 6px;
+  height: 28px;
+  border-inline: 1px solid currentColor;
+  border-radius: 2px;
+}
+
+@container (max-width: 260px) {
+  .local-stage--split .rc {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px;
+    padding-inline: 4px;
+  }
+
+  .local-stage--split .rc__time {
+    display: none;
+  }
+
+  .local-stage--split .rc__seek {
+    flex-basis: 100%;
+    order: 1;
+  }
+}
+
 /* Native <video> for a locally picked file. Sizing mirrors the YouTube iframe:
    fill the wrapper's width and keep the file's own aspect, capped so portrait
    phone recordings don't take over the page.
@@ -17,13 +111,14 @@
    units with the axes swapped, then centered and rotated into place.
    The 72vh cap transfers through the aspect ratio into a narrow width, so the
    frame must center itself inside the full-width card. */
-.player-media--sideways {
+.local-video-frame--sideways {
   container-type: size;
+  aspect-ratio: var(--rotated-aspect);
   max-height: 72vh;
   margin-inline: auto;
 }
 
-.player-media--sideways .local-video {
+.local-video-frame--sideways .local-video {
   position: absolute;
   top: 50%;
   left: 50%;
@@ -78,16 +173,16 @@
 
 /* Zoom: the scaled picture is clipped by its frame; dragging picks the visible
    area. touch-action off so touch drags pan instead of scrolling the page. */
-.player-media--zoomed {
+.local-video-frame--zoomed {
   overflow: hidden;
 }
 
-.player-media--zoomed .local-video {
+.local-video-frame--zoomed .local-video {
   cursor: grab;
   touch-action: none;
 }
 
-.player-media--zoomed .local-video:active {
+.local-video-frame--zoomed .local-video:active {
   cursor: grabbing;
 }
 

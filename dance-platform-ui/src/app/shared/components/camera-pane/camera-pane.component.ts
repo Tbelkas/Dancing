@@ -38,8 +38,11 @@ export class CameraPaneComponent implements OnDestroy {
    * this bar becomes the one visible way back out, and grows a button for it.
    */
   @Input() isFullscreen = false;
+  /** null for players that don't supply a choreography loop to the camera. */
+  @Input() loopDelayAvailable: boolean | null = null;
   /** Asks the host player to leave fullscreen. */
   @Output() exitFullscreen = new EventEmitter<void>();
+  @Output() loopDelayChange = new EventEmitter<boolean>();
 
   readonly camera = inject(CameraService);
 
@@ -50,13 +53,15 @@ export class CameraPaneComponent implements OnDestroy {
   readonly showingReplay = signal(false);
   /** Set when the browser has no MediaRecorder to give us. */
   readonly delayUnavailable = signal(false);
+  readonly loopDelay = signal(false);
   settingsOpen = signal(false);
 
   private recorder: MediaRecorder | null = null;
   private cycleTimer: ReturnType<typeof setTimeout> | null = null;
   private replayUrl: string | null = null;
-  /** Guards the async recorder callbacks against a teardown that already happened. */
-  private delayRunning = false;
+  /** A stopped recorder can still deliver its final chunk after the mode changes. */
+  private recordingSession = 0;
+  private loopPlaybackPaused = true;
 
   constructor() {
     // Attach the live stream to the <video>. srcObject isn't bindable in a template —
@@ -75,14 +80,15 @@ export class CameraPaneComponent implements OnDestroy {
     effect(() => {
       const stream = this.camera.stream();
       const seconds = this.camera.delaySeconds();
+      const loopDelay = this.loopDelay();
       this.stopDelay();
-      if (!stream || seconds <= 0) return;
+      this.delayUnavailable.set(false);
+      if (!stream || (!loopDelay && seconds <= 0)) return;
       if (!this.camera.delaySupported) {
         this.delayUnavailable.set(true);
         return;
       }
-      this.delayUnavailable.set(false);
-      this.startDelay(stream, seconds);
+      if (!loopDelay) this.startDelay(stream, seconds);
     }, { allowSignalWrites: true });
   }
 
@@ -114,10 +120,21 @@ export class CameraPaneComponent implements OnDestroy {
 
   /** Clicking the armed delay preset again returns to the live feed. */
   toggleDelay(seconds: number): void {
-    this.camera.setDelay(this.camera.delaySeconds() === seconds ? 0 : seconds);
+    const alreadySelected = !this.loopDelay() && this.camera.delaySeconds() === seconds;
+    this.setLoopDelay(false);
+    this.camera.setDelay(alreadySelected ? 0 : seconds);
+  }
+
+  setLoopDelay(active: boolean): void {
+    if (this.loopDelay() === active) return;
+    if (active && (!this.loopDelayAvailable || !this.camera.delaySupported || this.camera.status() !== 'on')) return;
+    this.stopDelay();
+    this.loopDelay.set(active);
+    this.loopDelayChange.emit(active);
   }
 
   close(): void {
+    this.setLoopDelay(false);
     this.camera.stop();
   }
 
@@ -128,45 +145,79 @@ export class CameraPaneComponent implements OnDestroy {
   // --- Delayed replay ------------------------------------------------------
 
   private startDelay(stream: MediaStream, seconds: number): void {
+    const record = () => {
+      if (!this.startRecording(stream)) return;
+      this.cycleTimer = setTimeout(() => {
+        this.finishRecording();
+        record();
+      }, seconds * 1000);
+    };
+    record();
+  }
+
+  resumeLoopPass(atStart: boolean): void {
+    const stream = this.camera.stream();
+    if (!this.loopDelay() || !stream) return;
+    this.loopPlaybackPaused = false;
+    if (this.recorder?.state === 'paused') this.recorder.resume();
+    if (atStart && !this.recorder) this.startRecording(stream);
+    if (this.showingReplay()) this.playReplay();
+  }
+
+  pauseLoopPass(): void {
+    if (!this.loopDelay()) return;
+    this.loopPlaybackPaused = true;
+    if (this.recorder?.state === 'recording') this.recorder.pause();
+    this.replayEl.nativeElement.pause();
+  }
+
+  finishLoopPass(): void {
+    if (!this.loopDelay()) return;
+    this.finishRecording();
+    this.pauseLoopPass();
+  }
+
+  resetLoopPass(): void {
+    if (this.loopDelay()) this.stopDelay();
+  }
+
+  private startRecording(stream: MediaStream): boolean {
     const mimeType = this.camera.pickMimeType();
     if (!mimeType) {
       this.delayUnavailable.set(true);
-      return;
+      return false;
     }
-    this.delayRunning = true;
-
-    const spin = () => {
-      if (!this.delayRunning) return;
-      let chunks: Blob[] = [];
-      let recorder: MediaRecorder;
-      try {
-        recorder = new MediaRecorder(stream, { mimeType });
-      } catch {
-        this.delayUnavailable.set(true);
-        this.delayRunning = false;
-        return;
-      }
-      // addEventListener, not `recorder.onstop =`: zone.js patches addEventListener for
-      // every EventTarget, but not MediaRecorder's on* properties. Assigning them left
-      // the switch to the replay invisible until some other event happened to trigger
-      // change detection — the picture had already swapped, the label hadn't.
+    const session = this.recordingSession;
+    const chunks: Blob[] = [];
+    try {
+      const recorder = new MediaRecorder(stream, { mimeType });
+      // Zone.js patches addEventListener for MediaRecorder events.
       recorder.addEventListener('dataavailable', event => {
         if (event.data.size > 0) chunks.push(event.data);
       });
       recorder.addEventListener('stop', () => {
-        const blob = new Blob(chunks, { type: mimeType });
-        chunks = [];
-        if (this.delayRunning) this.playClip(blob);
+        if (this.recordingSession === session && this.camera.stream() === stream) {
+          this.playClip(new Blob(chunks, { type: recorder.mimeType || mimeType }));
+        }
+      });
+      recorder.addEventListener('error', () => {
+        if (this.recordingSession !== session) return;
+        this.stopDelay();
+        this.delayUnavailable.set(true);
       });
       recorder.start();
       this.recorder = recorder;
-      this.cycleTimer = setTimeout(() => {
-        if (recorder.state !== 'inactive') recorder.stop();
-        spin();
-      }, seconds * 1000);
-    };
+      return true;
+    } catch {
+      this.delayUnavailable.set(true);
+      return false;
+    }
+  }
 
-    spin();
+  private finishRecording(): void {
+    const recorder = this.recorder;
+    this.recorder = null;
+    if (recorder && recorder.state !== 'inactive') recorder.stop();
   }
 
   /** Swap in the clip that just finished recording and loop it until the next one. */
@@ -176,21 +227,24 @@ export class CameraPaneComponent implements OnDestroy {
     const previous = this.replayUrl;
     this.replayUrl = URL.createObjectURL(blob);
     el.src = this.replayUrl;
-    el.currentTime = 0;
-    void el.play().catch(() => { /* a clip replaced mid-load; the next cycle recovers */ });
     this.showingReplay.set(true);
+    if (!this.loopDelay() || !this.loopPlaybackPaused) this.playReplay();
     // Revoke only after the element has taken the new source, or the swap can stall.
     if (previous) URL.revokeObjectURL(previous);
   }
 
+  private playReplay(): void {
+    void this.replayEl.nativeElement.play().catch(() => { /* the next clip can recover */ });
+  }
+
   private stopDelay(): void {
-    this.delayRunning = false;
+    this.recordingSession++;
+    this.loopPlaybackPaused = true;
     if (this.cycleTimer) {
       clearTimeout(this.cycleTimer);
       this.cycleTimer = null;
     }
-    if (this.recorder && this.recorder.state !== 'inactive') this.recorder.stop();
-    this.recorder = null;
+    this.finishRecording();
     const el = this.replayEl?.nativeElement;
     if (el) {
       el.pause();
