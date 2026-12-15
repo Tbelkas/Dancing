@@ -56,6 +56,7 @@ export class LocalVideoPlayerComponent extends PlayerBaseComponent implements On
   private dragStartX = 0;
   private dragStartY = 0;
   private rewindingLoop = false;
+  private loopFrameId: number | null = null;
   private readonly frameResizeObserver = new ResizeObserver(() => {
     if (this.zoom() > 1) this.clampPan();
   });
@@ -65,6 +66,7 @@ export class LocalVideoPlayerComponent extends PlayerBaseComponent implements On
   private naturalHeight = signal(0);
 
   private get video(): HTMLVideoElement { return this.videoEl.nativeElement; }
+  readonly loopElapsed = () => (this.video.currentTime - this.repeatStart) / this.video.playbackRate;
 
   ngOnInit(): void {
     this.restorePlayerPrefs();
@@ -79,6 +81,7 @@ export class LocalVideoPlayerComponent extends PlayerBaseComponent implements On
     document.removeEventListener('keydown', this.keydownHandler);
     document.removeEventListener('fullscreenchange', this.fullscreenHandler);
     this.frameResizeObserver.disconnect();
+    this.cancelLoopFrame();
     // Frees the device: a stream left running keeps the camera light on after navigation.
     this.camera.release(this);
     this.clearFlashTimeout();
@@ -123,7 +126,11 @@ export class LocalVideoPlayerComponent extends PlayerBaseComponent implements On
   }
 
   onLoopDelayChange(active: boolean): void {
-    if (!active) return;
+    if (!active) {
+      this.cancelLoopFrame();
+      return;
+    }
+    this.scheduleLoopFrame();
     if (this.repeating()) this.onRepeatArmed();
     else this.toggleRepeat();
   }
@@ -141,11 +148,32 @@ export class LocalVideoPlayerComponent extends PlayerBaseComponent implements On
     this.durationDetected.emit(dur);
   }
 
-  /** Native timeupdate fires ~4×/s — plenty to wrap an A→B loop and drive the seek bar. */
   onTimeUpdate(): void {
     this.currentTime.set(this.video.currentTime);
+    this.checkLoopEnd();
+    if (this.loopFrameId === null) this.cameraPane?.syncLoopReplay();
+  }
+
+  private checkLoopEnd(): void {
     if (!this.repeating() || this.repeatEnd <= this.repeatStart || this.video.seeking) return;
     if (this.video.currentTime >= this.repeatEnd) this.wrapLoop();
+  }
+
+  private scheduleLoopFrame(): void {
+    if (this.loopFrameId !== null || !this.video.requestVideoFrameCallback) return;
+    this.loopFrameId = this.video.requestVideoFrameCallback(() => {
+      this.loopFrameId = null;
+      if (!this.loopDelay()) return;
+      this.checkLoopEnd();
+      this.cameraPane?.syncLoopReplay();
+      this.scheduleLoopFrame();
+    });
+  }
+
+  private cancelLoopFrame(): void {
+    if (this.loopFrameId === null) return;
+    this.video.cancelVideoFrameCallback(this.loopFrameId);
+    this.loopFrameId = null;
   }
 
   onEnded(): void {

@@ -40,6 +40,8 @@ export class CameraPaneComponent implements OnDestroy {
   @Input() isFullscreen = false;
   /** null for players that don't supply a choreography loop to the camera. */
   @Input() loopDelayAvailable: boolean | null = null;
+  /** Elapsed time in the current pass, measured in seconds of recorded camera footage. */
+  @Input() loopElapsed?: () => number;
   /** Asks the host player to leave fullscreen. */
   @Output() exitFullscreen = new EventEmitter<void>();
   @Output() loopDelayChange = new EventEmitter<boolean>();
@@ -62,6 +64,8 @@ export class CameraPaneComponent implements OnDestroy {
   /** A stopped recorder can still deliver its final chunk after the mode changes. */
   private recordingSession = 0;
   private loopPlaybackPaused = true;
+  private loopReplayReady = false;
+  private replayStartOffset = 0;
 
   constructor() {
     // Attach the live stream to the <video>. srcObject isn't bindable in a template —
@@ -160,8 +164,8 @@ export class CameraPaneComponent implements OnDestroy {
     if (!this.loopDelay() || !stream) return;
     this.loopPlaybackPaused = false;
     if (this.recorder?.state === 'paused') this.recorder.resume();
-    if (atStart && !this.recorder) this.startRecording(stream);
-    if (this.showingReplay()) this.playReplay();
+    if (atStart && !this.recorder) this.startRecording(stream, this.loopElapsed?.() ?? 0);
+    this.resumeLoopReplay();
   }
 
   pauseLoopPass(): void {
@@ -173,6 +177,7 @@ export class CameraPaneComponent implements OnDestroy {
 
   finishLoopPass(): void {
     if (!this.loopDelay()) return;
+    this.loopReplayReady = false;
     this.finishRecording();
     this.pauseLoopPass();
   }
@@ -181,7 +186,7 @@ export class CameraPaneComponent implements OnDestroy {
     if (this.loopDelay()) this.stopDelay();
   }
 
-  private startRecording(stream: MediaStream): boolean {
+  private startRecording(stream: MediaStream, startOffset = 0): boolean {
     const mimeType = this.camera.pickMimeType();
     if (!mimeType) {
       this.delayUnavailable.set(true);
@@ -197,7 +202,7 @@ export class CameraPaneComponent implements OnDestroy {
       });
       recorder.addEventListener('stop', () => {
         if (this.recordingSession === session && this.camera.stream() === stream) {
-          this.playClip(new Blob(chunks, { type: recorder.mimeType || mimeType }));
+          this.playClip(new Blob(chunks, { type: recorder.mimeType || mimeType }), startOffset);
         }
       });
       recorder.addEventListener('error', () => {
@@ -221,16 +226,51 @@ export class CameraPaneComponent implements OnDestroy {
   }
 
   /** Swap in the clip that just finished recording and loop it until the next one. */
-  private playClip(blob: Blob): void {
+  private playClip(blob: Blob, startOffset: number): void {
     const el = this.replayEl?.nativeElement;
     if (!el || blob.size === 0) return;
     const previous = this.replayUrl;
     this.replayUrl = URL.createObjectURL(blob);
+    this.replayStartOffset = startOffset;
+    this.loopReplayReady = false;
+    el.playbackRate = 1;
     el.src = this.replayUrl;
-    this.showingReplay.set(true);
-    if (!this.loopDelay() || !this.loopPlaybackPaused) this.playReplay();
+    if (!this.loopDelay()) {
+      this.showingReplay.set(true);
+      this.playReplay();
+    }
     // Revoke only after the element has taken the new source, or the swap can stall.
     if (previous) URL.revokeObjectURL(previous);
+  }
+
+  onReplayMetadata(): void {
+    if (!this.loopDelay()) return;
+    this.loopReplayReady = true;
+    this.showingReplay.set(true);
+    this.resumeLoopReplay();
+  }
+
+  private resumeLoopReplay(): void {
+    if (!this.loopReplayReady || this.loopPlaybackPaused || this.replayEl.nativeElement.ended) return;
+    this.syncLoopReplay(true);
+    this.playReplay();
+  }
+
+  syncLoopReplay(justStarted = false): void {
+    if (!this.loopReplayReady || this.loopPlaybackPaused || !this.loopElapsed) return;
+    const replay = this.replayEl.nativeElement;
+    if (replay.seeking || replay.ended) return;
+
+    const expected = Math.min(replay.duration, Math.max(0, this.loopElapsed() - this.replayStartOffset));
+    if (!Number.isFinite(expected)) return;
+    const drift = expected - replay.currentTime;
+    // Skip time lost opening the new clip. Small corrections during playback stay smooth.
+    if (Math.abs(drift) > (justStarted ? 0.03 : 0.12)) {
+      replay.currentTime = expected;
+      replay.playbackRate = 1;
+    } else {
+      replay.playbackRate = Math.abs(drift) < 0.025 ? 1 : 1 + drift;
+    }
   }
 
   private playReplay(): void {
@@ -240,6 +280,7 @@ export class CameraPaneComponent implements OnDestroy {
   private stopDelay(): void {
     this.recordingSession++;
     this.loopPlaybackPaused = true;
+    this.loopReplayReady = false;
     if (this.cycleTimer) {
       clearTimeout(this.cycleTimer);
       this.cycleTimer = null;

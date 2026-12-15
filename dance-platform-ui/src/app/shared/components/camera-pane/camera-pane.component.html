@@ -13,6 +13,7 @@
   <video #replayEl class="cam__video cam__video--replay" data-testid="camera-replay"
          [class.cam__video--mirrored]="camera.mirrored()"
          [class.cam__video--hidden]="!showingReplay()"
+         (loadedmetadata)="onReplayMetadata()"
          muted playsinline [loop]="!loopDelay()"></video>
 
   @if (camera.status() === 'starting') {

@@ -103,7 +103,8 @@
     }
     @if (cameraOn()) {
       <app-camera-pane [layout]="cameraLayout()" [layoutLocked]="cameraLayoutLocked()"
-                       [loopDelayAvailable]="canRecordLoop()" (loopDelayChange)="onLoopDelayChange($event)"
+                       [loopDelayAvailable]="canRecordLoop()" [loopElapsed]="loopElapsed"
+                       (loopDelayChange)="onLoopDelayChange($event)"
                        [isFullscreen]="fullscreen()" (exitFullscreen)="toggleFullscreen()" />
     }
   </div>
