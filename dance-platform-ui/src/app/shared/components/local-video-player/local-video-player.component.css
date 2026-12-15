@@ -21,7 +21,7 @@
   background: #07070d;
 }
 
-.local-stage--split .local-video-frame {
+.player-media:is(.local-stage--split, :fullscreen) .local-video-frame {
   container-type: size;
   width: 100%;
   height: 100%;
@@ -29,7 +29,7 @@
   overflow: hidden;
 }
 
-.local-stage--split .local-video-frame:not(.local-video-frame--sideways) .local-video {
+.player-media:is(.local-stage--split, :fullscreen) .local-video-frame:not(.local-video-frame--sideways) .local-video {
   height: 100%;
   max-height: none;
   object-fit: contain;
@@ -39,7 +39,7 @@
   --camera-fit: contain;
 }
 
-.local-stage--split:fullscreen {
+.player-media:fullscreen {
   height: 100%;
   max-height: none;
   aspect-ratio: auto;

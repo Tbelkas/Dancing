@@ -135,7 +135,7 @@
         @if (showFullscreenTool()) {
           <button class="tool-btn" data-testid="stage-fullscreen" (click)="toggleFullscreen()"
                   [attr.aria-pressed]="fullscreen()"
-                  title="Fullscreen the video and your camera together">
+                  [title]="cameraOn() ? 'Fullscreen the video and your camera together' : 'Fullscreen the video'">
             <i class="fa-solid" [class.fa-expand]="!fullscreen()" [class.fa-compress]="fullscreen()"></i> Fullscreen
           </button>
         }

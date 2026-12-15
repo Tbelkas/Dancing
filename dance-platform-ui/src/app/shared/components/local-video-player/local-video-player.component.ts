@@ -219,6 +219,10 @@ export class LocalVideoPlayerComponent extends PlayerBaseComponent implements On
     return this.rotationDeg() !== 0 || this.zoom() > 1 || this.splitCamera();
   }
 
+  override showFullscreenTool(): boolean {
+    return this.canFullscreen && (this.cameraOn() || this.zoom() > 1);
+  }
+
   setZoom(level: number): void {
     this.zoom.set(level);
     if (level <= 1) {
