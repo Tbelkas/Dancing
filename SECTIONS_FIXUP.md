@@ -384,17 +384,12 @@ Goal: maximize chips across as many dance categories as possible.
   (same ytid, now only on video 2026, which is chipped).
 
 <!-- CHIP-QUEUE:START -->
-## Auto-detected chip queue _(last checked 2026-12-12 08:15)_
+## Auto-detected chip queue _(last checked 2026-12-15 11:44)_
 
-1705 tutorial video(s) awaiting section chips (0 new since last check):
+1700 tutorial video(s) awaiting section chips (0 new since last check):
 
 | VideoDbId | YtId | Dance |
 |---|---|---|
-| 2470 | nR393C6ZBos | Floorwork |
-| 2471 | GOi5mI8PXC0 | Tinikling |
-| 2478 | gBosbQE6fJA | Pancake Stretch |
-| 2482 | Dw7ciI4zGxM | Arabesque penchée |
-| 2485 | yfw_CtVSIFg | Bourrée Turns |
 | 2491 | b1RDLjz18FM | Adagio |
 | 2492 | U8DIVLMy8Ko | Rebolation |
 | 2502 | qCB2PuyuIVc | Toprock |
