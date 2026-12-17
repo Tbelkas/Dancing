@@ -85,6 +85,7 @@ export abstract class PlayerBaseComponent {
   protected handleExtraKey(_e: KeyboardEvent): boolean { return false; }
   /** Whether the 1–9 rate-preset keys apply (embeds without rate control say no). */
   protected rateKeysEnabled(): boolean { return true; }
+  protected canRestartPlayback(): boolean { return true; }
   /** The loop was just armed — start whatever wraps playback back to the region start. */
   protected onRepeatArmed(): void {}
   /** The loop was just disarmed — tear down any wrap machinery. */
@@ -156,6 +157,10 @@ export abstract class PlayerBaseComponent {
    *  carries its own way back to the armed region's start. */
   jumpToLoopStart(): void {
     this.seekAndPlay(this.repeatStart);
+  }
+
+  restartPlayback(): void {
+    this.seekAndPlay(0);
   }
 
   onStartSliderChange(value: number): void {
@@ -265,16 +270,29 @@ export abstract class PlayerBaseComponent {
   }
 
   protected readonly fullscreenHandler = () => {
-    this.fullscreen.set(document.fullscreenElement != null);
+    const frame = this.mediaFrame();
+    const isFullscreen = frame !== null && document.fullscreenElement === frame;
+    this.fullscreen.set(isFullscreen);
+    if (isFullscreen) frame.focus({ preventScroll: true });
   };
 
   /** Document-level shortcuts; subclasses register/unregister it in their lifecycle. */
   protected readonly keydownHandler = (e: KeyboardEvent) => {
-    if (!this.canHandleKey()) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const target = e.target as HTMLElement | null;
     const tag = target?.tagName ?? '';
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return;
+    const isFormControl = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    const isRange = tag === 'INPUT' && (target as HTMLInputElement).type === 'range';
+    if (target?.isContentEditable || (isFormControl && !isRange)) return;
+    if (e.key === 'r' || e.key === 'R') {
+      const fullscreenElement = document.fullscreenElement;
+      if (!e.repeat && fullscreenElement && this.mediaFrame()?.contains(fullscreenElement) && this.canRestartPlayback()) {
+        e.preventDefault();
+        this.restartPlayback();
+      }
+      return;
+    }
+    if (isFormControl || !this.canHandleKey()) return;
     if (this.handleExtraKey(e)) return;
 
     switch (e.key) {

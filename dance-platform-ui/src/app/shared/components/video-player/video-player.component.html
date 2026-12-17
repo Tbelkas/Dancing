@@ -48,7 +48,7 @@
   }
 
   @if (isYouTube) {
-    <div #mediaEl class="player-media"
+    <div #mediaEl class="player-media" tabindex="-1"
          [class.player-media--mirrored]="mirrored()"
          [class.player-media--camera]="cameraOn()"
          [class.player-media--camera-overlay]="cameraOn() && cameraLayout() === 'overlay'">
@@ -63,6 +63,12 @@
           <button class="rc__btn" (click)="togglePlay()" [attr.aria-label]="playing() ? 'Pause' : 'Play'">
             <i class="fa-solid" [class.fa-play]="!playing()" [class.fa-pause]="playing()"></i>
           </button>
+          @if (fullscreen()) {
+            <button type="button" class="rc__btn" (click)="restartPlayback()" title="Restart (R)"
+                    aria-label="Restart" aria-keyshortcuts="R">
+              <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+            </button>
+          }
           @if (repeating() || repeatStart > 0) {
             <button class="rc__btn" (click)="jumpToLoopStart()" title="Go to loop start" aria-label="Go to loop start">
               <i class="fa-solid fa-backward-step"></i>
@@ -114,6 +120,18 @@
           <button class="rc__btn" (click)="toggleFullscreen()" [attr.aria-label]="fullscreen() ? 'Exit fullscreen' : 'Fullscreen'">
             <i class="fa-solid" [class.fa-expand]="!fullscreen()" [class.fa-compress]="fullscreen()"></i>
           </button>
+        </div>
+      } @else if (fullscreen()) {
+        <div class="fullscreen-actions">
+          <button type="button" class="rc__btn" (click)="restartPlayback()" title="Restart (R)"
+                  aria-label="Restart" aria-keyshortcuts="R">
+            <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+          </button>
+          @if (!cameraOn()) {
+            <button type="button" class="rc__btn" (click)="toggleFullscreen()" title="Exit fullscreen" aria-label="Exit fullscreen">
+              <i class="fa-solid fa-compress" aria-hidden="true"></i>
+            </button>
+          }
         </div>
       }
       @if (loopFlash()) {
@@ -171,6 +189,7 @@
           <span class="kbd-hint__item"><kbd>M</kbd> Mirror</span>
           <span class="kbd-hint__item"><kbd>C</kbd> Camera</span>
           <span class="kbd-hint__item"><kbd>F</kbd> Fullscreen</span>
+          <span class="kbd-hint__item"><kbd>R</kbd> Restart in fullscreen</span>
           <span class="kbd-hint__item"><kbd>1</kbd>–<kbd>7</kbd> Speed</span>
         </div>
       }
@@ -324,12 +343,10 @@
             title="Show your own camera beside the video — nothing is recorded or uploaded">
       <i class="fa-solid" [class.fa-video]="!cameraOn()" [class.fa-video-slash]="cameraOn()"></i> Camera
     </button>
-    <!-- YouTube's own fullscreen button fullscreens its iframe, which leaves the camera
-         behind. This one takes the whole stage. -->
     @if (showFullscreenTool()) {
       <button class="tool-btn" data-testid="stage-fullscreen" (click)="toggleFullscreen()"
               [attr.aria-pressed]="fullscreen()"
-              title="Fullscreen the video and your camera together">
+              [title]="cameraOn() ? 'Fullscreen the video and your camera together' : 'Fullscreen the video'">
         <i class="fa-solid" [class.fa-expand]="!fullscreen()" [class.fa-compress]="fullscreen()"></i> Fullscreen
       </button>
     }

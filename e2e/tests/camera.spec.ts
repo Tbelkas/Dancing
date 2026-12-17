@@ -113,20 +113,16 @@ test.describe('camera pane', () => {
   });
 
   test('fullscreen takes the camera with it on a default player', async ({ page }) => {
-    // The default player uses YouTube's own controls, whose fullscreen button fullscreens
-    // the iframe — the pane lives outside it and simply disappears. So the tool row grows
-    // its own fullscreen control once the camera is on. This is the common case: the beta
-    // viewer (covered below) is opt-in.
     await openDanceWithYouTubeVideo(page);
-    await expect(page.getByTestId('stage-fullscreen')).toHaveCount(0);
+    const stageFullscreen = page.getByTestId('stage-fullscreen').first();
+    await expect(stageFullscreen).toBeVisible();
 
     await page.getByTestId('camera-toggle').first().click();
     await expectFeedIsLive(page);
 
-    const stageFullscreen = page.getByTestId('stage-fullscreen').first();
-    await expect(stageFullscreen, 'the control appears with the camera').toBeVisible();
     await stageFullscreen.click();
     await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true);
+    await expect(page.getByRole('button', { name: 'Restart', exact: true })).toBeVisible();
 
     const geometry = await page.evaluate(() => {
       const pane = document.querySelector('[data-testid="camera-pane"]')!.getBoundingClientRect();

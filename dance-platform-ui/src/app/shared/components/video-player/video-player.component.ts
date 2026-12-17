@@ -185,6 +185,10 @@ export class VideoPlayerComponent extends PlayerBaseComponent implements OnInit,
     return this.isYouTube;
   }
 
+  protected override canRestartPlayback(): boolean {
+    return this.isYouTube;
+  }
+
   override togglePlay(): void {
     if (!this.player || !window.YT) return;
     if (this.player.getPlayerState() === window.YT.PlayerState.PLAYING) {
@@ -228,7 +232,7 @@ export class VideoPlayerComponent extends PlayerBaseComponent implements OnInit,
 
   /** The beta chrome already carries a fullscreen button over the video. */
   override showFullscreenTool(): boolean {
-    return super.showFullscreenTool() && !this.betaChrome;
+    return this.isYouTube ? this.canFullscreen && !this.betaChrome : super.showFullscreenTool();
   }
 
   private readonly tiktokMessageHandler = (event: MessageEvent) => {
@@ -574,6 +578,7 @@ export class VideoPlayerComponent extends PlayerBaseComponent implements OnInit,
   private createPlayer(): void {
     if (this.destroyed || !this.playerContainer) return;
     const playerVars: YT.PlayerVars = { rel: 0, modestbranding: 1 };
+    if (this.canFullscreen) playerVars['fs'] = 0;
     if (this.betaChrome) {
       // Our bar takes over: no native controls, no double keyboard handling
       // (the document-level shortcuts stay), no annotations, no native fullscreen.

@@ -1079,7 +1079,7 @@
   }
 }
 
-/* Fullscreened media frame (beta chrome): black stage, embed fills the screen. */
+/* Fullscreened media frame: black stage, embed fills the screen. */
 .player-media:fullscreen {
   background: #000;
 }
@@ -1087,6 +1087,22 @@
 :host ::ng-deep .player-media:fullscreen .yt-player {
   height: 100%;
   aspect-ratio: auto;
+}
+
+.fullscreen-actions {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-start: 10px;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius);
+  background: rgba(7, 7, 13, 0.82);
+}
+
+.fullscreen-actions ~ .intro-tag {
+  top: 60px;
 }
 
 /* --- Personal note markers on the beta seek bar --------------------------- */

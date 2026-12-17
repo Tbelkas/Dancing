@@ -242,13 +242,15 @@ export class LocalVideoPlayerComponent extends PlayerBaseComponent implements On
     return w > 0 && h > 0 ? h / w : 9 / 16;
   }
 
-  /** Split playback needs the fullscreen control to target the entire stage. */
   customControls(): boolean {
-    return this.rotationDeg() !== 0 || this.zoom() > 1 || this.splitCamera();
+    const video = this.video as HTMLVideoElement & { controlsList?: DOMTokenList };
+    // Keep fullscreen on the stage in browsers that can't hide the native fullscreen button.
+    return this.fullscreen() || this.rotationDeg() !== 0 || this.zoom() > 1 || this.splitCamera()
+      || (this.canFullscreen && !video.controlsList?.supports('nofullscreen'));
   }
 
   override showFullscreenTool(): boolean {
-    return this.canFullscreen && (this.cameraOn() || this.zoom() > 1);
+    return this.canFullscreen && (!this.customControls() || this.cameraOn() || this.zoom() > 1);
   }
 
   setZoom(level: number): void {

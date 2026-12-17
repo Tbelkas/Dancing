@@ -19,7 +19,7 @@
     </div>
   }
 
-  <div #mediaEl class="player-media"
+  <div #mediaEl class="player-media" tabindex="-1"
        [class.local-stage--split]="splitCamera()"
        [style.--choreo-column]="choreoWidth() + 'fr'"
        [style.--camera-column]="(100 - choreoWidth()) + 'fr'"
@@ -32,6 +32,7 @@
         [src]="src"
         [style.transform]="videoTransform()"
         [controls]="!customControls()"
+        [attr.controlslist]="canFullscreen ? 'nofullscreen' : null"
         playsinline
         preload="metadata"
         (loadedmetadata)="onLoadedMetadata()"
@@ -56,6 +57,12 @@
           <button class="rc__btn" (click)="togglePlay()" [attr.aria-label]="playing() ? 'Pause' : 'Play'">
             <i class="fa-solid" [class.fa-play]="!playing()" [class.fa-pause]="playing()"></i>
           </button>
+          @if (fullscreen()) {
+            <button type="button" class="rc__btn" (click)="restartPlayback()" title="Restart (R)"
+                    aria-label="Restart" aria-keyshortcuts="R">
+              <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+            </button>
+          }
           @if (repeating() || repeatStart > 0) {
             <button class="rc__btn" (click)="jumpToLoopStart()" title="Go to loop start" aria-label="Go to loop start">
               <i class="fa-solid fa-backward-step"></i>
@@ -180,6 +187,7 @@
         <span class="kbd-hint__item"><kbd>M</kbd> Mirror</span>
         <span class="kbd-hint__item"><kbd>C</kbd> Camera</span>
         <span class="kbd-hint__item"><kbd>F</kbd> Fullscreen</span>
+        <span class="kbd-hint__item"><kbd>R</kbd> Restart in fullscreen</span>
         <span class="kbd-hint__item"><kbd>Z</kbd> Zoom</span>
         <span class="kbd-hint__item"><kbd>1</kbd>–<kbd>7</kbd> Speed</span>
       </div>
