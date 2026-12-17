@@ -160,7 +160,8 @@ export abstract class PlayerBaseComponent {
   }
 
   restartPlayback(): void {
-    this.seekAndPlay(0);
+    if (this.repeating() && this.repeatEnd > this.repeatStart) this.jumpToLoopStart();
+    else this.seekAndPlay(0);
   }
 
   onStartSliderChange(value: number): void {
